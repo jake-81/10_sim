@@ -1,0 +1,3174 @@
+<!DOCTYPE html> 
+<html lang="ko"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <meta name="description" content="유전정보의 조합과 돌연변이에 따른 표현형 변화를 
+관찰하는 교육용 시뮬레이션"> 
+    <title>유전자 LAB v10.0 | 표현형 변화 시뮬레이션</title> 
+ 
+    <style> 
+        /* ========================================================= 
+           1. 전역 디자인 변수 
+           ========================================================= */ 
+        :root { 
+            --primary: #00f2ff; 
+            --primary-soft: rgba(0, 242, 255, 0.16); 
+            --secondary: #7c5cff; 
+            --secondary-soft: rgba(124, 92, 255, 0.18); 
+            --success: #4cd137; 
+            --warning: #fbc531; 
+            --danger: #ff4757; 
+            --info: #54a0ff; 
+ 
+            --bg: #05070a; 
+            --bg-soft: #0a0f16; 
+            --panel: rgba(16, 20, 28, 0.96); 
+            --panel-light: rgba(25, 31, 43, 0.96); 
+            --card: #161b22; 
+            --card-hover: #1d2530; 
+            --line: #2c3440; 
+            --line-strong: #435063; 
+ 
+            --text: #f5f7fa; 
+            --text-soft: #b7c0cd; 
+            --text-muted: #7e8998; 
+            --text-dark: #05070a; 
+ 
+            --mutant: #4cd137; 
+ 
+            --color-c: #ff6b81; 
+            --shape-c: #54a0ff; 
+            --pattern-c: #feca57; 
+            --effect-c: #a29bfe; 
+            --move-c: #1dd1a1; 
+            --core-c: #00d2d3; 
+ 
+            --radius-sm: 8px; 
+            --radius-md: 14px; 
+            --radius-lg: 22px; 
+            --shadow-main: 0 18px 45px rgba(0, 0, 0, 0.42); 
+            --shadow-glow: 0 0 22px rgba(0, 242, 255, 0.16); 
+            --transition: 0.25s ease; 
+        } 
+ 
+        /* ========================================================= 
+           2. 기본 리셋 및 접근성 
+           ========================================================= */ 
+        * { 
+            box-sizing: border-box; 
+        } 
+ 
+        html { 
+            color-scheme: dark; 
+        } 
+ 
+        body { 
+            margin: 0; 
+            min-height: 100vh; 
+            overflow: hidden; 
+            background: 
+                radial-gradient(circle at 50% 40%, rgba(0, 242, 255, 0.05), transparent 35%), 
+                var(--bg); 
+            color: var(--text); 
+            font-family: 
+                Pretendard, 
+                "Noto Sans KR", 
+                "Apple SD Gothic Neo", 
+                Arial, 
+                sans-serif; 
+        } 
+ 
+        button, 
+        input, 
+        select, 
+        textarea { 
+            font: inherit; 
+        } 
+ 
+        button { 
+            color: inherit; 
+        } 
+ 
+        button:focus-visible, 
+        .codon-item:focus-visible, 
+        .specimen:focus-visible, 
+        .recipe-item:focus-visible { 
+            outline: 3px solid rgba(0, 242, 255, 0.45); 
+            outline-offset: 2px; 
+        } 
+ 
+        ::-webkit-scrollbar { 
+            width: 7px; 
+            height: 7px; 
+        } 
+ 
+        ::-webkit-scrollbar-track { 
+            background: transparent; 
+        } 
+ 
+        ::-webkit-scrollbar-thumb { 
+            background: #36404e; 
+            border-radius: 999px; 
+        } 
+ 
+        ::-webkit-scrollbar-thumb:hover { 
+            background: #4b596b; 
+        } 
+ 
+        /* ========================================================= 
+           3. 전체 레이아웃 
+           ========================================================= */ 
+        #app { 
+            display: grid; 
+            grid-template-columns: 390px minmax(580px, 1fr) 420px; 
+            width: 100vw; 
+            height: 100vh; 
+        } 
+ 
+        .panel { 
+            min-width: 0; 
+            background: var(--panel); 
+            box-shadow: var(--shadow-main); 
+        } 
+ 
+        #left-panel { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 14px; 
+            padding: 18px; 
+            border-right: 1px solid var(--line); 
+            overflow: hidden; 
+        } 
+ 
+        #main-lab { 
+            position: relative; 
+            display: flex; 
+            flex-direction: column; 
+            min-width: 0; 
+            overflow: hidden; 
+            background: 
+                linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px), 
+                linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px), 
+                radial-gradient(circle at 50% 42%, #1a2230 0%, #0a0e14 52%, #05070a 100%); 
+            background-size: 32px 32px, 32px 32px, auto; 
+        } 
+ 
+        #right-panel { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 14px; 
+            padding: 18px; 
+            border-left: 1px solid var(--line); 
+            overflow: hidden; 
+        } 
+ 
+        /* ========================================================= 
+           4. 공통 컴포넌트 
+           ========================================================= */ 
+        .section-card { 
+            background: linear-gradient(180deg, rgba(255,255,255,0.025), 
+rgba(255,255,255,0.008)); 
+            border: 1px solid var(--line); 
+            border-radius: var(--radius-md); 
+            overflow: hidden; 
+        } 
+ 
+        .section-header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 10px; 
+            padding: 12px 14px; 
+            border-bottom: 1px solid var(--line); 
+            background: rgba(0, 0, 0, 0.16); 
+        } 
+ 
+        .section-title { 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            margin: 0; 
+            font-size: 0.86rem; 
+            letter-spacing: 0.02em; 
+        } 
+ 
+        .section-subtitle { 
+            color: var(--text-muted); 
+            font-size: 0.69rem; 
+        } 
+ 
+        .pill { 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 5px; 
+            padding: 4px 8px; 
+            border: 1px solid var(--line); 
+            border-radius: 999px; 
+            color: var(--text-soft); 
+            background: rgba(255,255,255,0.025); 
+            font-size: 0.68rem; 
+        } 
+ 
+        .pill.accent { 
+            border-color: rgba(0, 242, 255, 0.35); 
+            color: var(--primary); 
+            background: var(--primary-soft); 
+        } 
+ 
+        .mini-button { 
+            border: 1px solid var(--line); 
+            border-radius: 8px; 
+            padding: 6px 8px; 
+            background: #161b22; 
+            color: var(--text-soft); 
+            cursor: pointer; 
+            transition: var(--transition); 
+            font-size: 0.72rem; 
+        } 
+ 
+        .mini-button:hover { 
+            border-color: var(--primary); 
+            color: var(--primary); 
+            transform: translateY(-1px); 
+        } 
+ 
+        /* ========================================================= 
+           5. 좌측 패널: 로고와 안내 
+           ========================================================= */ 
+        .brand { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 12px; 
+        } 
+ 
+        .brand-title-wrap { 
+            min-width: 0; 
+        } 
+ 
+        .brand-title { 
+            margin: 0; 
+            color: var(--primary); 
+            font-size: 1.35rem; 
+            letter-spacing: 0.12em; 
+            text-shadow: 0 0 20px rgba(0, 242, 255, 0.25); 
+        } 
+ 
+        .brand-caption { 
+            margin-top: 4px; 
+            color: var(--text-muted); 
+            font-size: 0.68rem; 
+            line-height: 1.5; 
+        } 
+ 
+        .version-badge { 
+            flex: 0 0 auto; 
+            padding: 6px 9px; 
+            border: 1px solid rgba(0, 242, 255, 0.35); 
+            border-radius: 9px; 
+            background: var(--primary-soft); 
+            color: var(--primary); 
+            font-size: 0.68rem; 
+            font-weight: 700; 
+        } 
+ 
+        .model-notice { 
+            padding: 10px 12px; 
+            border-left: 3px solid var(--warning); 
+            border-radius: 9px; 
+            color: #e7dfb9; 
+            background: rgba(251, 197, 49, 0.08); 
+            font-size: 0.7rem; 
+            line-height: 1.6; 
+        } 
+ 
+        /* ========================================================= 
+           6. 형질 범주 탭 
+           ========================================================= */ 
+        .tab-menu { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 7px; 
+        } 
+ 
+        .tab { 
+            min-width: 0; 
+            padding: 9px 6px; 
+            border: 1px solid var(--line); 
+            border-radius: 9px; 
+            color: var(--text-muted); 
+            background: #141920; 
+            cursor: pointer; 
+            transition: var(--transition); 
+            font-size: 0.71rem; 
+            font-weight: 700; 
+        } 
+ 
+        .tab:hover { 
+            border-color: var(--line-strong); 
+            color: var(--text); 
+            transform: translateY(-1px); 
+        } 
+ 
+        .tab.active { 
+            border-color: var(--primary); 
+            background: linear-gradient(135deg, var(--primary), #68fbff); 
+            color: #001013; 
+            box-shadow: 0 7px 20px rgba(0, 242, 255, 0.18); 
+        } 
+ 
+        /* ========================================================= 
+           7. 코돈/유전정보 카드 목록 
+           ========================================================= */ 
+        #trait-library { 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 0; 
+            flex: 1; 
+        } 
+ 
+        #codon-list { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 8px; 
+            min-height: 0; 
+            padding: 10px; 
+            overflow-y: auto; 
+        } 
+ 
+        .codon-item { 
+            position: relative; 
+            min-height: 92px; 
+            padding: 10px; 
+            border: 1px solid var(--line); 
+            border-radius: 11px; 
+            background: linear-gradient(145deg, #161b22, #11161d); 
+            cursor: pointer; 
+            transition: var(--transition); 
+            overflow: hidden; 
+        } 
+ 
+        .codon-item::after { 
+            content: ""; 
+            position: absolute; 
+            inset: auto -25px -25px auto; 
+            width: 60px; 
+            height: 60px; 
+            border-radius: 50%; 
+            background: var(--item-color, var(--primary)); 
+            opacity: 0.08; 
+            filter: blur(2px); 
+        } 
+ 
+        .codon-item:hover { 
+            border-color: var(--item-color, var(--primary)); 
+            background: var(--card-hover); 
+            transform: translateY(-2px); 
+            box-shadow: 0 9px 18px rgba(0,0,0,0.22); 
+        } 
+ 
+        .codon-item.disabled { 
+            opacity: 0.32; 
+            cursor: not-allowed; 
+            filter: grayscale(0.85); 
+            transform: none; 
+        } 
+ 
+        .codon-tag { 
+            display: inline-flex; 
+            align-items: center; 
+            padding: 3px 6px; 
+            border-radius: 5px; 
+            color: #071014; 
+            background: var(--item-color, var(--primary)); 
+            font-size: 0.61rem; 
+            font-weight: 900; 
+        } 
+ 
+        .codon-name { 
+            margin-top: 7px; 
+            color: var(--text); 
+            font-size: 0.87rem; 
+            font-weight: 800; 
+        } 
+ 
+        .codon-desc { 
+            margin-top: 5px; 
+            color: var(--text-muted); 
+            font-size: 0.65rem; 
+            line-height: 1.5; 
+        } 
+ 
+        .codon-code { 
+            position: absolute; 
+            top: 10px; 
+            right: 10px; 
+            color: rgba(255,255,255,0.25); 
+            font-family: Consolas, monospace; 
+            font-size: 0.62rem; 
+        } 
+ 
+        /* ========================================================= 
+           8. 프리셋 레시피 
+           ========================================================= */ 
+        #recipe-list { 
+            max-height: 138px; 
+            padding: 6px; 
+            overflow-y: auto; 
+        } 
+ 
+        .recipe-item { 
+            display: grid; 
+            grid-template-columns: 1fr auto; 
+            gap: 8px; 
+            padding: 9px 10px; 
+            border: 1px solid transparent; 
+            border-radius: 9px; 
+            cursor: pointer; 
+            transition: var(--transition); 
+        } 
+ 
+        .recipe-item:hover { 
+            border-color: rgba(0, 242, 255, 0.22); 
+            background: rgba(0, 242, 255, 0.055); 
+        } 
+ 
+        .recipe-name { 
+            color: var(--text); 
+            font-size: 0.74rem; 
+            font-weight: 800; 
+        } 
+ 
+        .recipe-desc { 
+            margin-top: 3px; 
+            color: var(--text-muted); 
+            font-size: 0.62rem; 
+            line-height: 1.4; 
+        } 
+ 
+        .recipe-load { 
+            align-self: center; 
+            color: var(--primary); 
+            font-size: 0.65rem; 
+        } 
+ 
+        /* ========================================================= 
+           9. 중앙 상단: 탐구 정보 바 
+           ========================================================= */ 
+        .lab-topbar { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 12px; 
+            padding: 14px 18px; 
+            border-bottom: 1px solid var(--line); 
+            background: rgba(5, 7, 10, 0.62); 
+            backdrop-filter: blur(14px); 
+        } 
+ 
+        .lab-heading { 
+            min-width: 0; 
+        } 
+ 
+        .lab-heading h1 { 
+            margin: 0; 
+            font-size: 1rem; 
+            letter-spacing: 0.04em; 
+        } 
+ 
+        .lab-heading p { 
+            margin: 4px 0 0; 
+            color: var(--text-muted); 
+            font-size: 0.68rem; 
+        } 
+ 
+        .top-stats { 
+            display: flex; 
+            gap: 7px; 
+            flex-wrap: wrap; 
+            justify-content: flex-end; 
+        } 
+ 
+        .stat-chip { 
+            min-width: 72px; 
+            padding: 7px 9px; 
+            border: 1px solid var(--line); 
+            border-radius: 10px; 
+            text-align: center; 
+            background: rgba(255,255,255,0.025); 
+        } 
+ 
+        .stat-chip strong { 
+            display: block; 
+            color: var(--primary); 
+            font-size: 0.82rem; 
+        } 
+ 
+        .stat-chip span { 
+            color: var(--text-muted); 
+            font-size: 0.58rem; 
+        } 
+ 
+        /* ========================================================= 
+           10. 중앙 실험 영역 
+           ========================================================= */ 
+        .lab-workspace { 
+            display: grid; 
+            grid-template-rows: auto 1fr auto; 
+            flex: 1; 
+            min-height: 0; 
+            padding: 18px; 
+            gap: 14px; 
+        } 
+ 
+        .sequence-wrap { 
+            padding: 14px; 
+            border: 1px solid var(--line); 
+            border-radius: var(--radius-md); 
+            background: rgba(5,7,10,0.38); 
+        } 
+ 
+        .sequence-head { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 10px; 
+            margin-bottom: 11px; 
+        } 
+ 
+        .sequence-title { 
+            color: var(--text-soft); 
+            font-size: 0.75rem; 
+            font-weight: 800; 
+        } 
+ 
+        .sequence-helper { 
+            color: var(--text-muted); 
+            font-size: 0.62rem; 
+        } 
+ 
+        #slot-display { 
+            display: grid; 
+            grid-template-columns: repeat(8, minmax(68px, 1fr)); 
+            gap: 9px; 
+        } 
+ 
+        .slot { 
+            position: relative; 
+            min-width: 0; 
+            height: 96px; 
+            padding: 8px; 
+            border: 1px dashed #394350; 
+            border-radius: 12px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            text-align: center; 
+            background: rgba(0,0,0,0.28); 
+            transition: var(--transition); 
+            overflow: hidden; 
+        } 
+ 
+        .slot.filled { 
+            border-style: solid; 
+            border-color: var(--attr-color); 
+            background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(0,0,0,0.18)); 
+            box-shadow: 0 0 16px var(--attr-color-alpha); 
+        } 
+ 
+        .slot.mutated { 
+            border-color: var(--mutant) !important; 
+            box-shadow: 0 0 0 1px var(--mutant), 0 0 23px rgba(76,209,55,0.35); 
+            animation: pulse-mutant 1.4s infinite; 
+        } 
+ 
+        .slot-index { 
+            position: absolute; 
+            top: 5px; 
+            left: 7px; 
+            color: rgba(255,255,255,0.24); 
+            font-size: 0.56rem; 
+        } 
+ 
+        .slot-category { 
+            color: var(--text-muted); 
+            font-size: 0.58rem; 
+        } 
+ 
+        .slot-name { 
+            margin-top: 5px; 
+            color: var(--text); 
+            font-size: 0.72rem; 
+            font-weight: 800; 
+            line-height: 1.25; 
+        } 
+ 
+        .slot-code { 
+            margin-top: 4px; 
+            color: var(--attr-color, var(--primary)); 
+            font-family: Consolas, monospace; 
+            font-size: 0.55rem; 
+        } 
+ 
+        .slot-empty { 
+            color: rgba(255,255,255,0.12); 
+            font-size: 1.25rem; 
+        } 
+ 
+        /* ========================================================= 
+           11. 중앙 비교 실험 챔버 
+           ========================================================= */ 
+        .comparison-area { 
+            display: grid; 
+            grid-template-columns: 1fr 54px 1fr; 
+            min-height: 0; 
+            gap: 12px; 
+            align-items: stretch; 
+        } 
+ 
+        .chamber-card { 
+            display: flex; 
+            flex-direction: column; 
+            min-width: 0; 
+            min-height: 0; 
+            border: 1px solid var(--line); 
+            border-radius: var(--radius-lg); 
+            overflow: hidden; 
+            background: rgba(3, 5, 8, 0.72); 
+            box-shadow: inset 0 0 45px rgba(0,0,0,0.75); 
+        } 
+ 
+        .chamber-head { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 8px; 
+            padding: 10px 12px; 
+            border-bottom: 1px solid var(--line); 
+            background: rgba(255,255,255,0.025); 
+        } 
+ 
+        .chamber-label { 
+            font-size: 0.72rem; 
+            font-weight: 900; 
+        } 
+ 
+        .chamber-label.before { 
+            color: var(--info); 
+        } 
+ 
+        .chamber-label.after { 
+            color: var(--success); 
+        } 
+ 
+        .chamber-state { 
+            color: var(--text-muted); 
+            font-size: 0.58rem; 
+        } 
+ 
+        .chamber-view { 
+            position: relative; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            flex: 1; 
+            min-height: 215px; 
+            overflow: hidden; 
+            background: 
+                radial-gradient(circle, rgba(0,242,255,0.06), transparent 48%), 
+                #020304; 
+        } 
+ 
+        .chamber-view::before { 
+            content: ""; 
+            position: absolute; 
+            inset: 11%; 
+            border: 1px solid rgba(0,242,255,0.09); 
+            border-radius: 50%; 
+            animation: scan-ring 5s linear infinite; 
+        } 
+ 
+        .organism { 
+            position: relative; 
+            width: 128px; 
+            height: 128px; 
+            transition: 0.75s cubic-bezier(0.4, 0, 0.2, 1); 
+            z-index: 2; 
+        } 
+ 
+        .organism.hidden { 
+            display: none; 
+        } 
+ 
+        .layer { 
+            position: absolute; 
+            inset: 0; 
+            width: 100%; 
+            height: 100%; 
+            transition: 0.45s ease; 
+        } 
+ 
+        .chamber-placeholder { 
+            position: relative; 
+            z-index: 2; 
+            max-width: 190px; 
+            color: #3f4a57; 
+            text-align: center; 
+            font-size: 0.72rem; 
+            line-height: 1.6; 
+        } 
+ 
+        .chamber-footer { 
+            min-height: 62px; 
+            padding: 9px 11px; 
+            border-top: 1px solid var(--line); 
+            background: rgba(255,255,255,0.018); 
+        } 
+ 
+        .phenotype-summary { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 5px; 
+        } 
+ 
+        .phenotype-item { 
+            padding: 5px 6px; 
+            border-radius: 7px; 
+            color: var(--text-muted); 
+            background: rgba(255,255,255,0.028); 
+            font-size: 0.56rem; 
+            text-align: center; 
+        } 
+ 
+        .phenotype-item strong { 
+            display: block; 
+            margin-bottom: 2px; 
+            color: var(--text-soft); 
+            font-size: 0.6rem; 
+        } 
+ 
+        .comparison-arrow { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 8px; 
+            color: var(--text-muted); 
+        } 
+ 
+        .arrow-icon { 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            width: 40px; 
+            height: 40px; 
+            border: 1px solid rgba(76,209,55,0.32); 
+            border-radius: 50%; 
+            color: var(--success); 
+            background: rgba(76,209,55,0.08); 
+            font-size: 1.1rem; 
+        } 
+ 
+        .arrow-caption { 
+            writing-mode: vertical-rl; 
+            color: var(--text-muted); 
+            font-size: 0.56rem; 
+            letter-spacing: 0.08em; 
+        } 
+ 
+        /* ========================================================= 
+           12. 조작 버튼 영역 
+           ========================================================= */ 
+        .control-zone { 
+            display: flex; 
+            flex-wrap: wrap; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 9px; 
+            padding: 12px; 
+            border: 1px solid var(--line); 
+            border-radius: var(--radius-md); 
+            background: rgba(5,7,10,0.44); 
+        } 
+ 
+        .btn { 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 7px; 
+            min-height: 40px; 
+            padding: 10px 15px; 
+            border: 1px solid transparent; 
+            border-radius: 999px; 
+            cursor: pointer; 
+            transition: var(--transition); 
+            font-size: 0.73rem; 
+            font-weight: 900; 
+            white-space: nowrap; 
+        } 
+ 
+        .btn:hover:not(:disabled) { 
+            transform: translateY(-2px); 
+            filter: brightness(1.06); 
+        } 
+ 
+        .btn:active:not(:disabled) { 
+            transform: translateY(0); 
+        } 
+ 
+        .btn:disabled { 
+            opacity: 0.34; 
+            cursor: not-allowed; 
+        } 
+ 
+        .btn-primary { 
+            color: #001114; 
+            background: linear-gradient(135deg, var(--primary), #72fbff); 
+            box-shadow: 0 8px 22px rgba(0,242,255,0.18); 
+        } 
+ 
+        .btn-mutate { 
+            color: #041004; 
+            background: linear-gradient(135deg, var(--success), #8ce67e); 
+            box-shadow: 0 8px 22px rgba(76,209,55,0.16); 
+        } 
+ 
+        .btn-secondary { 
+            color: #fff; 
+            background: linear-gradient(135deg, var(--secondary), #9e89ff); 
+        } 
+ 
+        .btn-ghost { 
+            border-color: var(--line); 
+            color: var(--text-soft); 
+            background: #171d25; 
+        } 
+ 
+        .btn-danger { 
+            border-color: rgba(255,71,87,0.3); 
+            color: #ff9da8; 
+            background: rgba(255,71,87,0.08); 
+        } 
+ 
+        /* ========================================================= 
+           13. 우측 패널: 탭 구조 
+           ========================================================= */ 
+        .right-tabs { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 6px; 
+        } 
+ 
+        .right-tab { 
+            padding: 8px 5px; 
+            border: 1px solid var(--line); 
+            border-radius: 9px; 
+            color: var(--text-muted); 
+            background: #141920; 
+            cursor: pointer; 
+            transition: var(--transition); 
+            font-size: 0.67rem; 
+            font-weight: 800; 
+        } 
+ 
+        .right-tab.active { 
+            border-color: var(--primary); 
+            color: var(--primary); 
+            background: var(--primary-soft); 
+        } 
+ 
+        .right-content { 
+            display: none; 
+            min-height: 0; 
+            flex: 1; 
+            overflow: hidden; 
+        } 
+ 
+        .right-content.active { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px; 
+        } 
+ 
+        /* ========================================================= 
+           14. 과학 개념 카드 
+           ========================================================= */ 
+        .science-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 8px; 
+        } 
+ 
+        .science-card { 
+            padding: 10px; 
+            border: 1px solid var(--line); 
+            border-radius: 10px; 
+            background: linear-gradient(145deg, #171d25, #10151c); 
+        } 
+ 
+        .science-card h3 { 
+            margin: 0; 
+            color: var(--primary); 
+            font-size: 0.72rem; 
+        } 
+ 
+        .science-card p { 
+            margin: 5px 0 0; 
+            color: var(--text-muted); 
+            font-size: 0.62rem; 
+            line-height: 1.55; 
+        } 
+ 
+        .science-flow { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 5px; 
+            align-items: center; 
+        } 
+ 
+        .flow-step { 
+            padding: 8px 4px; 
+            border: 1px solid var(--line); 
+            border-radius: 8px; 
+            color: var(--text-soft); 
+            text-align: center; 
+            background: rgba(255,255,255,0.025); 
+            font-size: 0.58rem; 
+            line-height: 1.4; 
+        } 
+ 
+        .flow-arrow { 
+            display: none; 
+        } 
+ 
+        .limitation-box { 
+            padding: 11px; 
+            border-left: 3px solid var(--warning); 
+            border-radius: 9px; 
+            background: rgba(251,197,49,0.065); 
+            color: #ded7b1; 
+            font-size: 0.65rem; 
+            line-height: 1.65; 
+        } 
+ 
+        /* ========================================================= 
+           15. 실험 기록 영역 
+           ========================================================= */ 
+        .log-toolbar { 
+            display: flex; 
+            gap: 7px; 
+            flex-wrap: wrap; 
+        } 
+ 
+        #experiment-log { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 7px; 
+            min-height: 0; 
+            padding-right: 2px; 
+            overflow-y: auto; 
+        } 
+ 
+        .log-item { 
+            display: grid; 
+            grid-template-columns: auto 1fr; 
+            gap: 9px; 
+            padding: 9px; 
+            border: 1px solid var(--line); 
+            border-radius: 9px; 
+            background: #12171e; 
+        } 
+ 
+        .log-time { 
+            color: var(--primary); 
+            font-family: Consolas, monospace; 
+            font-size: 0.58rem; 
+        } 
+ 
+        .log-message { 
+            color: var(--text-soft); 
+            font-size: 0.64rem; 
+            line-height: 1.5; 
+        } 
+ 
+        .log-item.mutation { 
+            border-color: rgba(76,209,55,0.24); 
+            background: rgba(76,209,55,0.045); 
+        } 
+ 
+        .log-item.warning { 
+            border-color: rgba(251,197,49,0.24); 
+            background: rgba(251,197,49,0.04); 
+        } 
+ 
+        /* ========================================================= 
+           16. 종 도감 
+           ========================================================= */ 
+        .encyclopedia-header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 8px; 
+        } 
+ 
+        .progress-track { 
+            height: 7px; 
+            border-radius: 999px; 
+            overflow: hidden; 
+            background: #11161d; 
+            border: 1px solid var(--line); 
+        } 
+ 
+        #progress-bar { 
+            width: 0%; 
+            height: 100%; 
+            background: linear-gradient(90deg, var(--primary), var(--secondary)); 
+            transition: 0.4s ease; 
+        } 
+ 
+        #encyclopedia-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 8px; 
+            min-height: 0; 
+            overflow-y: auto; 
+            padding-right: 2px; 
+        } 
+ 
+        .specimen { 
+            position: relative; 
+            aspect-ratio: 1 / 1; 
+            border: 1px solid var(--line); 
+            border-radius: 10px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: #303946; 
+            background: #11161d; 
+            cursor: default; 
+            overflow: hidden; 
+            transition: var(--transition); 
+        } 
+ 
+        .specimen.unlocked { 
+            border-color: rgba(0,242,255,0.22); 
+            color: var(--primary); 
+            background: radial-gradient(circle, #1b2632, #0d1218); 
+            cursor: pointer; 
+        } 
+ 
+        .specimen.unlocked:hover { 
+            border-color: var(--primary); 
+            transform: translateY(-2px); 
+        } 
+ 
+        .specimen-icon { 
+            font-size: 1.45rem; 
+        } 
+ 
+        .specimen-name { 
+            position: absolute; 
+            inset: auto 0 0; 
+            padding: 5px 3px; 
+            color: var(--text-soft); 
+            background: rgba(0,0,0,0.74); 
+            text-align: center; 
+            font-size: 0.57rem; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        } 
+ 
+        /* ========================================================= 
+           17. 하단 상태 표시 
+           ========================================================= */ 
+        .status-bar { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 6px; 
+        } 
+ 
+        .status-item { 
+            padding: 7px 8px; 
+            border: 1px solid var(--line); 
+            border-radius: 8px; 
+            color: var(--text-muted); 
+            background: rgba(255,255,255,0.02); 
+            font-size: 0.57rem; 
+            text-align: center; 
+        } 
+ 
+        .status-item strong { 
+            color: var(--text-soft); 
+        } 
+ 
+        /* ========================================================= 
+           18. 모달 
+           ========================================================= */ 
+        .modal-backdrop { 
+            position: fixed; 
+            inset: 0; 
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px; 
+            background: rgba(0,0,0,0.72); 
+            backdrop-filter: blur(9px); 
+            z-index: 1000; 
+        } 
+ 
+        .modal-backdrop.open { 
+            display: flex; 
+        } 
+ 
+        .modal { 
+            width: min(520px, 94vw); 
+            max-height: 82vh; 
+            overflow-y: auto; 
+            border: 1px solid var(--line-strong); 
+            border-radius: 18px; 
+            background: #10151c; 
+            box-shadow: 0 26px 80px rgba(0,0,0,0.65); 
+        } 
+ 
+        .modal-head { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 10px; 
+            padding: 14px 16px; 
+            border-bottom: 1px solid var(--line); 
+        } 
+ 
+        .modal-head h2 { 
+            margin: 0; 
+            font-size: 0.95rem; 
+        } 
+ 
+        .modal-close { 
+            width: 30px; 
+            height: 30px; 
+            border: 1px solid var(--line); 
+            border-radius: 8px; 
+            background: #171d25; 
+            cursor: pointer; 
+        } 
+ 
+        .modal-body { 
+            padding: 16px; 
+            color: var(--text-soft); 
+            font-size: 0.75rem; 
+            line-height: 1.75; 
+        } 
+ 
+        .modal-body h3 { 
+            color: var(--primary); 
+            font-size: 0.78rem; 
+        } 
+ 
+        .modal-body ul { 
+            padding-left: 18px; 
+        } 
+ 
+        /* ========================================================= 
+           19. 토스트 메시지 
+           ========================================================= */ 
+        #toast-container { 
+            position: fixed; 
+            right: 18px; 
+            bottom: 18px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 8px; 
+            z-index: 1200; 
+            pointer-events: none; 
+        } 
+ 
+        .toast { 
+            min-width: 240px; 
+            max-width: 360px; 
+            padding: 11px 13px; 
+            border: 1px solid var(--line-strong); 
+            border-radius: 10px; 
+            color: var(--text-soft); 
+            background: rgba(16,21,28,0.97); 
+            box-shadow: 0 12px 35px rgba(0,0,0,0.38); 
+            animation: toast-in 0.28s ease both; 
+            font-size: 0.7rem; 
+            line-height: 1.45; 
+        } 
+ 
+        .toast.success { 
+            border-color: rgba(76,209,55,0.4); 
+        } 
+ 
+        .toast.warning { 
+            border-color: rgba(251,197,49,0.4); 
+        } 
+ 
+        .toast.error { 
+            border-color: rgba(255,71,87,0.4); 
+        } 
+ 
+        /* ========================================================= 
+           20. 애니메이션 
+           ========================================================= */ 
+        @keyframes pulse-mutant { 
+            0%, 100% { transform: scale(1); } 
+            50% { transform: scale(1.045); } 
+        } 
+ 
+        @keyframes pulse-anim { 
+            0%, 100% { transform: scale(1); } 
+            50% { transform: scale(1.14); } 
+        } 
+ 
+        @keyframes spin-anim { 
+            from { transform: rotate(0deg); } 
+            to { transform: rotate(360deg); } 
+        } 
+ 
+        @keyframes float-anim { 
+            0%, 100% { transform: translateY(0); } 
+            50% { transform: translateY(-18px); } 
+        } 
+ 
+        @keyframes shimmer-anim { 
+            0%, 100% { filter: brightness(1); } 
+            50% { filter: brightness(1.55); } 
+        } 
+ 
+        @keyframes scan-ring { 
+            from { transform: rotate(0deg) scale(0.92); opacity: 0.35; } 
+            50% { transform: rotate(180deg) scale(1.03); opacity: 0.7; } 
+            to { transform: rotate(360deg) scale(0.92); opacity: 0.35; } 
+        } 
+ 
+        @keyframes toast-in { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        } 
+ 
+        /* ========================================================= 
+           21. 반응형 레이아웃 
+           ========================================================= */ 
+        @media (max-width: 1350px) { 
+            #app { 
+                grid-template-columns: 340px minmax(520px, 1fr) 360px; 
+            } 
+ 
+            #slot-display { 
+                grid-template-columns: repeat(4, 1fr); 
+            } 
+ 
+            .slot { 
+                height: 82px; 
+            } 
+        } 
+ 
+        @media (max-width: 1050px) { 
+            body { 
+                overflow: auto; 
+            } 
+ 
+            #app { 
+                grid-template-columns: 1fr; 
+                height: auto; 
+                min-height: 100vh; 
+            } 
+ 
+            #left-panel, 
+            #right-panel, 
+            #main-lab { 
+                height: auto; 
+                overflow: visible; 
+                border: none; 
+            } 
+ 
+            #codon-list, 
+            #experiment-log, 
+            #encyclopedia-grid { 
+                max-height: 360px; 
+            } 
+ 
+            .comparison-area { 
+                grid-template-columns: 1fr; 
+            } 
+ 
+            .comparison-arrow { 
+                flex-direction: row; 
+            } 
+ 
+            .arrow-caption { 
+                writing-mode: horizontal-tb; 
+            } 
+ 
+            #slot-display { 
+                grid-template-columns: repeat(4, 1fr); 
+            } 
+        } 
+    </style> 
+</head> 
+ 
+<body>
+<div id="__introOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(8,12,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:26px 26px 24px;box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:85vh;overflow-y:auto;box-sizing:border-box;">
+    <div style="display:inline-block;font-size:12px;font-weight:800;color:#16a34a;letter-spacing:.04em;background:#16a34a1a;padding:3px 10px;border-radius:20px;margin-bottom:10px;">생명과학</div>
+    <h2 style="margin:0 0 14px;font-size:21px;color:#0f172a;line-height:1.35;">유전자 LAB · 표현형 변화 시뮬레이션</h2>
+    <div style="font-size:14px;line-height:1.85;color:#334155;">
+      <ul style="margin:0;padding-left:20px;">
+      <li><b>유전 정보(코돈)의 조합과 돌연변이</b>에 따라 생물의 표현형이 어떻게 달라지는지 관찰하는 시뮬레이션입니다.</li>
+      <li>왼쪽 목록에서 색·모양·무늬·효과 등 <b>형질 코돈</b>을 골라 8개의 슬롯에 채워 넣으세요.</li>
+      <li><b>"발현"</b> 버튼을 누르면 채워진 코돈 조합대로 생물이 만들어집니다.</li>
+      <li><b>"돌연변이"</b> 버튼을 누르면 무작위로 형질이 바뀌며, 발현 전(Before)과 후(After) 생물을 비교할 수 있습니다.</li>
+      <li>화면 우측 상단의 <b>"사용 안내"</b> 버튼을 누르면 더 자세한 설명을 언제든 다시 볼 수 있습니다.</li>
+    </ul>
+    </div>
+    <button id="__introStartBtn" style="margin-top:22px;width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">시작하기</button>
+  </div>
+</div>
+<a href="index.html" style="position:fixed;top:14px;left:14px;z-index:99998;background:rgba(15,23,42,.85);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-family:'Malgun Gothic',sans-serif;font-size:13px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.25);">← 목록으로</a>
+<button id="__helpBtn" title="사용 방법 다시 보기" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#fff;border:none;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);">?</button>
+<script>
+(function(){
+  var ov = document.getElementById('__introOverlay');
+  var startBtn = document.getElementById('__introStartBtn');
+  var helpBtn = document.getElementById('__helpBtn');
+  if(startBtn) startBtn.onclick = function(){ ov.style.display = 'none'; };
+  if(helpBtn) helpBtn.onclick = function(){ ov.style.display = 'flex'; };
+})();
+</script>
+ 
+    <div id="app"> 
+        <!-- ===================================================== 
+             좌측 패널: 형질 라이브러리와 프리셋 
+             ===================================================== --> 
+        <aside id="left-panel" class="panel" aria-label="유전정보 선택 패널"> 
+            <header class="brand"> 
+                <div class="brand-title-wrap"> 
+                    <h1 class="brand-title">
+🧬
+ 유전자 LAB</h1> 
+                    <div class="brand-caption"> 
+                        유전정보 조합과 돌연변이에 따른<br> 
+                        표현형 변화를 관찰하는 교육용 모형 
+                    </div> 
+                </div> 
+                <div class="version-badge">v10.0</div> 
+            </header> 
+ 
+            <div class="model-notice"> 
+                이 프로그램은 실제 코돈 번역 과정을 그대로 재현한 것이 아니라, 
+                <strong>유전정보 변화 → 표현형 변화</strong>의 관계를 시각화한 단순화 
+모형입니다. 
+            </div> 
+ 
+            <nav class="tab-menu" id="category-tabs" aria-label="형질 범주 선택"> 
+                <button class="tab active" data-category="color">색상 0/3</button> 
+                <button class="tab" data-category="shape">골격 0/1</button> 
+                <button class="tab" data-category="pattern">무늬 0/1</button> 
+                <button class="tab" data-category="effect">효과 0/2</button> 
+                <button class="tab" data-category="move">운동 0/1</button> 
+                <button class="tab" data-category="core">심핵 0/1</button> 
+            </nav> 
+ 
+            <section id="trait-library" class="section-card"> 
+                <div class="section-header"> 
+                    <div> 
+                        <h2 class="section-title">유전정보 라이브러리</h2> 
+                        <div class="section-subtitle" id="category-description"> 
+                            표현형의 기본 색상을 결정합니다. 
+                        </div> 
+                    </div> 
+                    <span class="pill accent" id="category-count">6종</span> 
+                </div> 
+                <div id="codon-list" aria-live="polite"></div> 
+            </section> 
+ 
+            <section class="section-card"> 
+                <div class="section-header"> 
+                    <div> 
+                        <h2 class="section-title">
+🌟
+ 황금 레시피</h2> 
+                        <div class="section-subtitle">준비된 조합으로 빠르게 비교 실험</div> 
+                    </div> 
+                    <span class="pill">PRESETS</span> 
+                </div> 
+                <div id="recipe-list"></div> 
+            </section> 
+        </aside> 
+ 
+        <!-- ===================================================== 
+             중앙 패널: 실험 공간 
+             ===================================================== --> 
+        <main id="main-lab" aria-label="표현형 시뮬레이션 실험실"> 
+            <header class="lab-topbar"> 
+                <div class="lab-heading"> 
+                    <h1>유전자형 조합 및 표현형 비교 실험</h1> 
+                    <p>여러 형질 정보를 조합하고 돌연변이 전후의 변화를 비교해 보세요.</p> 
+                </div> 
+ 
+                <div class="top-stats"> 
+                    <div class="stat-chip"> 
+                        <strong id="stat-selected">0</strong> 
+                        <span>선택 정보</span> 
+                    </div> 
+                    <div class="stat-chip"> 
+                        <strong id="stat-mutations">0</strong> 
+                        <span>돌연변이</span> 
+                    </div> 
+                    <div class="stat-chip"> 
+                        <strong id="stat-species">0</strong> 
+                        <span>발견 종</span> 
+                    </div> 
+                </div> 
+            </header> 
+ 
+            <div class="lab-workspace"> 
+                <section class="sequence-wrap" aria-label="선택된 유전정보 서열"> 
+                    <div class="sequence-head"> 
+                        <div class="sequence-title">유전정보 배열</div> 
+                        <div class="sequence-helper">최대 8개 · 범주별 선택 제한 적용</div> 
+                    </div> 
+ 
+                    <div id="slot-display"> 
+                        <div class="slot" id="slot-0"></div> 
+                        <div class="slot" id="slot-1"></div> 
+                        <div class="slot" id="slot-2"></div> 
+                        <div class="slot" id="slot-3"></div> 
+                        <div class="slot" id="slot-4"></div> 
+                        <div class="slot" id="slot-5"></div> 
+                        <div class="slot" id="slot-6"></div> 
+                        <div class="slot" id="slot-7"></div> 
+                    </div> 
+                </section> 
+ 
+                <section class="comparison-area" aria-label="돌연변이 전후 표현형 비교"> 
+                    <article class="chamber-card"> 
+                        <div class="chamber-head"> 
+                            <span class="chamber-label before">기준 표현형</span> 
+                            <span class="chamber-state" id="before-state">기준 서열 대기</span> 
+                        </div> 
+ 
+                        <div class="chamber-view"> 
+                            <div id="organism-before" class="organism hidden"> 
+                                <div id="before-effect" class="layer"></div> 
+                                <div id="before-base" class="layer"></div> 
+                                <div id="before-pattern" class="layer"></div> 
+                            </div> 
+                            <div id="before-placeholder" class="chamber-placeholder"> 
+                                유전정보를 선택한 뒤<br> 
+                                ‘기준 형질 발현’을 눌러 주세요. 
+                            </div> 
+                        </div> 
+ 
+                        <div class="chamber-footer"> 
+                            <div id="before-summary" class="phenotype-summary"></div> 
+                        </div> 
+                    </article> 
+ 
+                    <div class="comparison-arrow" aria-hidden="true"> 
+                        <div class="arrow-icon">→</div> 
+                        <div class="arrow-caption">MUTATION</div> 
+                    </div> 
+ 
+                    <article class="chamber-card"> 
+                        <div class="chamber-head"> 
+                            <span class="chamber-label after">현재 표현형</span> 
+                            <span class="chamber-state" id="after-state">실시간 미리보기</span> 
+                        </div> 
+ 
+                        <div class="chamber-view"> 
+                            <div id="organism-after" class="organism hidden"> 
+                                <div id="after-effect" class="layer"></div> 
+                                <div id="after-base" class="layer"></div> 
+                                <div id="after-pattern" class="layer"></div> 
+                            </div> 
+                            <div id="after-placeholder" class="chamber-placeholder"> 
+                                형질 정보를 선택하면<br> 
+                                현재 표현형이 표시됩니다. 
+                            </div> 
+                        </div> 
+ 
+                        <div class="chamber-footer"> 
+                            <div id="after-summary" class="phenotype-summary"></div> 
+                        </div> 
+                    </article> 
+                </section> 
+ 
+                <section class="control-zone" aria-label="실험 조작 버튼"> 
+                    <button class="btn btn-ghost" id="undo-btn">↶ 한 칸 취소</button> 
+                    <button class="btn btn-primary" id="express-btn">
+✨
+ 기준 형질 발현</button> 
+                    <button class="btn btn-mutate" id="mutate-btn">
+🧬
+ 돌연변이 0/4</button> 
+                    <button class="btn btn-secondary" id="save-btn">
+📚
+ 도감 저장</button> 
+                    <button class="btn btn-ghost" id="download-btn">⬇ 기록 내려받기</button> 
+                    <button class="btn btn-danger" id="reset-btn">초기화</button> 
+                </section> 
+            </div> 
+        </main> 
+ 
+        <!-- ===================================================== 
+             우측 패널: 과학 해설, 기록, 도감 
+             ===================================================== --> 
+        <aside id="right-panel" class="panel" aria-label="탐구 정보 및 결과 패널"> 
+            <div class="right-tabs" role="tablist"> 
+                <button class="right-tab active" data-target="science-content">과학 개념</button> 
+                <button class="right-tab" data-target="log-content">실험 기록</button> 
+                <button class="right-tab" data-target="encyclopedia-content">종 도감</button> 
+            </div> 
+ 
+            <section id="science-content" class="right-content active"> 
+                <div class="section-card"> 
+                    <div class="section-header"> 
+                        <div> 
+                            <h2 class="section-title">핵심 생명과학 원리</h2> 
+                            <div class="section-subtitle">모형과 실제 생명현상의 연결</div> 
+                        </div> 
+                        <button class="mini-button" id="help-btn">사용 안내</button> 
+                    </div> 
+ 
+                    <div style="padding: 11px; display: flex; flex-direction: column; gap: 10px;"> 
+                        <div class="science-flow"> 
+                            <div class="flow-step">DNA<br>유전정보</div> 
+                            <div class="flow-step">RNA<br>전사</div> 
+                            <div class="flow-step">단백질<br>번역</div> 
+                            <div class="flow-step">형질<br>발현</div> 
+                        </div> 
+ 
+                        <div class="science-grid"> 
+                            <article class="science-card"> 
+                                <h3>유전자형</h3> 
+                                <p>생명체가 가진 유전정보의 조합으로, 표현형 형성의 기초가 
+된다.</p> 
+                            </article> 
+                            <article class="science-card"> 
+                                <h3>표현형</h3> 
+                                <p>유전자형과 환경의 상호작용으로 실제 관찰되는 특징이다.</p> 
+                            </article> 
+                            <article class="science-card"> 
+                                <h3>점 돌연변이</h3> 
+                                <p>염기 하나가 변해 침묵·미스센스·난센스 변이를 일으킬 수 
+있다.</p> 
+                            </article> 
+                            <article class="science-card"> 
+                                <h3>프레임 이동</h3> 
+                                <p>염기 삽입·결실로 읽는 틀이 바뀌어 이후 단백질 서열이 크게 
+달라진다.</p> 
+                            </article> 
+                        </div> 
+ 
+                        <div class="limitation-box"> 
+                            <strong>모형의 한계:</strong> 
+                            본 시뮬레이션은 실제 A·U·G·C 코돈표, 전사·번역, 
+                            우성·열성, 유전자 발현량, 환경 요인을 모두 구현하지 않았다. 
+                            대신 복잡한 생명현상을 단순화하여 정보 변화와 표현형 변화의 관계를 
+관찰한다. 
+                        </div> 
+                    </div> 
+                </div> 
+ 
+                <div class="section-card" style="flex: 1; min-height: 0;"> 
+                    <div class="section-header"> 
+                        <div> 
+                            <h2 class="section-title">현재 변이 분석</h2> 
+                            <div class="section-subtitle">기준 표현형과 현재 표현형의 차이</div> 
+                        </div> 
+                        <span class="pill" id="difference-level">차이 없음</span> 
+                    </div> 
+                    <div id="difference-report" style="padding: 12px; overflow-y: auto; color: 
+var(--text-soft); font-size: 0.68rem; line-height: 1.7;"> 
+                        기준 형질을 발현한 뒤 돌연변이를 실행하면 변화 내용을 분석합니다. 
+                    </div> 
+                </div> 
+            </section> 
+ 
+            <section id="log-content" class="right-content"> 
+                <div class="log-toolbar"> 
+                    <button class="mini-button" id="clear-log-btn">기록 비우기</button> 
+                    <button class="mini-button" id="copy-log-btn">기록 복사</button> 
+                </div> 
+                <div id="experiment-log"></div> 
+            </section> 
+ 
+            <section id="encyclopedia-content" class="right-content"> 
+                <div class="encyclopedia-header"> 
+                    <div> 
+                        <div class="section-title">종(Species) 도감</div> 
+                        <div class="section-subtitle">저장한 형질 조합을 다시 불러올 수 
+있습니다.</div> 
+                    </div> 
+                    <span class="pill accent" id="completion-rate">0% 발견</span> 
+                </div> 
+ 
+                <div class="progress-track" aria-hidden="true"> 
+                    <div id="progress-bar"></div> 
+                </div> 
+ 
+                <div id="encyclopedia-grid"></div> 
+            </section> 
+ 
+            <footer class="status-bar"> 
+                <div class="status-item"><strong>LAB</strong><br>ONLINE</div> 
+                <div class="status-item"><strong 
+id="mutation-status">MUTATION</strong><br>READY</div> 
+                <div class="status-item"><strong 
+id="storage-status">STORAGE</strong><br>LOCAL</div> 
+            </footer> 
+        </aside> 
+    </div> 
+ 
+    <!-- 사용 안내 모달 --> 
+    <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" 
+aria-labelledby="help-title"> 
+        <div class="modal"> 
+            <div class="modal-head"> 
+                <h2 id="help-title">유전자 LAB 사용 안내</h2> 
+                <button class="modal-close" id="modal-close-btn" aria-label="닫기">×</button> 
+            </div> 
+            <div class="modal-body"> 
+                <h3>1. 유전정보 선택</h3> 
+                <p>왼쪽의 형질 범주에서 정보를 선택하여 최대 8개의 조합을 만듭니다.</p> 
+ 
+                <h3>2. 기준 표현형 저장</h3> 
+                <p>‘기준 형질 발현’을 누르면 현재 조합이 비교 기준으로 저장됩니다.</p> 
+ 
+                <h3>3. 돌연변이 실행</h3> 
+                <p>돌연변이 버튼을 누르면 선택된 정보 중 하나가 같은 범주의 다른 정보로 
+바뀝니다.</p> 
+ 
+                <h3>4. 결과 해석</h3> 
+                <p>기준 표현형과 현재 표현형을 비교하고, 우측의 변이 분석과 실험 기록을 
+확인합니다.</p> 
+ 
+                <h3>5. 과학적 해석</h3> 
+                <ul> 
+                    <li>변이의 위치와 기능에 따라 표현형 변화 정도가 달라질 수 있습니다.</li> 
+                    <li>실제 생명체에서는 유전자와 환경이 함께 표현형에 영향을 줍니다.</li> 
+                    <li>본 프로그램은 실제 코돈 번역을 단순화한 교육용 모형입니다.</li> 
+                </ul> 
+            </div> 
+        </div> 
+    </div> 
+ 
+    <div id="toast-container" aria-live="polite"></div> 
+ 
+    <script> 
+        "use strict"; 
+ 
+        /* ========================================================= 
+           1. 프로그램 설정값 
+           ========================================================= */ 
+        const CONFIG = { 
+            maxSlots: 8, 
+            maxMutations: 4, 
+            targetSpecies: 18, 
+            limits: { 
+                color: 3, 
+                shape: 1, 
+                pattern: 1, 
+                effect: 2, 
+                move: 1, 
+                core: 1 
+            }, 
+            colors: { 
+                color: "var(--color-c)", 
+                shape: "var(--shape-c)", 
+                pattern: "var(--pattern-c)", 
+                effect: "var(--effect-c)", 
+                move: "var(--move-c)", 
+                core: "var(--core-c)" 
+            }, 
+            categoryDescriptions: { 
+                color: "표현형의 기본 색상을 결정합니다.", 
+                shape: "생명체의 외형과 골격 형태를 결정합니다.", 
+                pattern: "표면에 나타나는 무늬와 조직감을 결정합니다.", 
+                effect: "빛, 명암, 발광 효과를 추가합니다.", 
+                move: "박동·회전·부유 등 움직임을 결정합니다.", 
+                core: "크기와 방향 등 핵심 구조를 변화시킵니다." 
+            } 
+        }; 
+ 
+        /* ========================================================= 
+           2. 형질 데이터 
+           각 항목은 시뮬레이션용 가상 유전정보이다. 
+           ========================================================= */ 
+        const traits = { 
+            color: [ 
+                { 
+                    id: "c1", 
+                    name: "불꽃", 
+                    code: "CLR-FIR", 
+                    value: [255, 62, 62], 
+                    description: "적색 계열의 강한 표현형" 
+                }, 
+                { 
+                    id: "c2", 
+                    name: "심해", 
+                    code: "CLR-SEA", 
+                    value: [46, 84, 255], 
+                    description: "청색 계열의 차분한 표현형" 
+                }, 
+                { 
+                    id: "c3", 
+                    name: "맹독", 
+                    code: "CLR-TOX", 
+                    value: [63, 244, 104], 
+                    description: "녹색 계열의 선명한 표현형" 
+                }, 
+                { 
+                    id: "c4", 
+                    name: "광휘", 
+                    code: "CLR-LUX", 
+                    value: [255, 226, 92], 
+                    description: "황색 계열의 밝은 표현형" 
+                }, 
+                { 
+                    id: "c5", 
+                    name: "공허", 
+                    code: "CLR-VOID", 
+                    value: [30, 35, 48], 
+                    description: "어두운 무채색 표현형" 
+                }, 
+                { 
+                    id: "c6", 
+                    name: "순수", 
+                    code: "CLR-PURE", 
+                    value: [248, 250, 255], 
+                    description: "밝은 백색 계열 표현형" 
+                } 
+            ], 
+ 
+            shape: [ 
+                { 
+                    id: "s1", 
+                    name: "원형질", 
+                    code: "SHP-ORB", 
+                    value: { 
+                        borderRadius: "50%", 
+                        clipPath: "none" 
+                    }, 
+                    description: "원형의 부드러운 외형" 
+                }, 
+                { 
+                    id: "s2", 
+                    name: "정방형", 
+                    code: "SHP-CUBE", 
+                    value: { 
+                        borderRadius: "12%", 
+                        clipPath: "none" 
+                    }, 
+                    description: "각진 정방형 외형" 
+                }, 
+                { 
+                    id: "s3", 
+                    name: "삼각뿔", 
+                    code: "SHP-TRI", 
+                    value: { 
+                        borderRadius: "0%", 
+                        clipPath: "polygon(50% 0%, 0% 100%, 100% 100%)" 
+                    }, 
+                    description: "방향성이 강한 삼각형 외형" 
+                }, 
+                { 
+                    id: "s4", 
+                    name: "육각핵", 
+                    code: "SHP-HEX", 
+                    value: { 
+                        borderRadius: "0%", 
+                        clipPath: "polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)" 
+                    }, 
+                    description: "안정적인 육각형 외형" 
+                }, 
+                { 
+                    id: "s5", 
+                    name: "별형핵", 
+                    code: "SHP-STAR", 
+                    value: { 
+                        borderRadius: "0%", 
+                        clipPath: "polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 95%, 50% 72%, 21% 95%, 32% 57%, 2% 35%, 39% 35%)" 
+                    }, 
+                    description: "돌출부가 많은 별 모양 외형" 
+                } 
+            ], 
+ 
+            pattern: [ 
+                { 
+                    id: "p1", 
+                    name: "세포막", 
+                    code: "PAT-MEM", 
+                    value: "radial-gradient(circle, rgba(255,255,255,0.9) 12%, transparent 16%)", 
+                    size: "22px 22px", 
+                    description: "점상 구조가 반복되는 표면" 
+                }, 
+                { 
+                    id: "p2", 
+                    name: "회로", 
+                    code: "PAT-CIR", 
+                    value: "linear-gradient(90deg, rgba(255,255,255,0.74) 5%, transparent 5%)", 
+                    size: "17px 17px", 
+                    description: "선형 구조가 반복되는 표면" 
+                }, 
+                { 
+                    id: "p3", 
+                    name: "격자", 
+                    code: "PAT-GRD", 
+                    value: "repeating-conic-gradient(rgba(255,255,255,0.62) 0% 25%, transparent 0% 50%)", 
+                    size: "18px 18px", 
+                    description: "규칙적인 격자형 표면" 
+                }, 
+                { 
+                    id: "p4", 
+                    name: "나선", 
+                    code: "PAT-SPR", 
+                    value: "repeating-radial-gradient(circle at center, rgba(255,255,255,0.66) 0 3px, transparent 3px 10px)", 
+                    size: "auto", 
+                    description: "동심원 형태의 나선형 표면" 
+                } 
+            ], 
+ 
+            effect: [ 
+                { 
+                    id: "e1", 
+                    name: "플라즈마", 
+                    code: "EFX-PLS", 
+                    value: { 
+                        shadow: "0 0 26px rgba(0,242,255,0.85), 0 0 48px rgba(0,242,255,0.26)", 
+                        filter: "brightness(1.25)" 
+                    }, 
+                    description: "청록빛 발광 효과" 
+                }, 
+                { 
+                    id: "e2", 
+                    name: "암흑물질", 
+                    code: "EFX-DRK", 
+                    value: { 
+                        shadow: "0 0 34px rgba(112,0,255,0.85), inset 0 0 24px rgba(0,0,0,0.65)", 
+                        filter: "contrast(1.28)" 
+                    }, 
+                    description: "보라빛 명암 강화 효과" 
+                }, 
+                { 
+                    id: "e3", 
+                    name: "네온라인", 
+                    code: "EFX-NEO", 
+                    value: { 
+                        shadow: "0 0 9px #fff, 0 0 22px rgba(0,242,255,0.85)", 
+                        filter: "saturate(1.35)" 
+                    }, 
+                    description: "경계가 선명한 네온 효과" 
+                }, 
+                { 
+                    id: "e4", 
+                    name: "잔광", 
+                    code: "EFX-AFT", 
+                    value: { 
+                        shadow: "0 0 18px rgba(255,255,255,0.55), 10px 10px 35px rgba(124,92,255,0.45)", 
+                        filter: "brightness(1.12)" 
+                    }, 
+                    description: "흰빛과 보라빛이 겹치는 효과" 
+                } 
+            ], 
+ 
+            move: [ 
+                { 
+                    id: "m1", 
+                    name: "박동", 
+                    code: "MOV-PUL", 
+                    value: "pulse-anim 1.5s infinite ease-in-out", 
+                    description: "주기적으로 크기가 변하는 운동" 
+                }, 
+                { 
+                    id: "m2", 
+                    name: "회전", 
+                    code: "MOV-ROT", 
+                    value: "spin-anim 5s linear infinite", 
+                    description: "일정한 속도의 회전 운동" 
+                }, 
+                { 
+                    id: "m3", 
+                    name: "부유", 
+                    code: "MOV-FLT", 
+                    value: "float-anim 3s infinite ease-in-out", 
+                    description: "위아래로 이동하는 부유 운동" 
+                }, 
+                { 
+                    id: "m4", 
+                    name: "발광 진동", 
+                    code: "MOV-SHM", 
+                    value: "shimmer-anim 2.2s infinite ease-in-out", 
+                    description: "밝기가 주기적으로 변하는 운동" 
+                } 
+            ], 
+ 
+            core: [ 
+                { 
+                    id: "k1", 
+                    name: "거대화", 
+                    code: "COR-GIG", 
+                    value: { 
+                        scale: 1.42, 
+                        rotation: 0 
+                    }, 
+                    description: "전체 크기가 크게 증가" 
+                }, 
+                { 
+                    id: "k2", 
+                    name: "소형화", 
+                    code: "COR-MIN", 
+                    value: { 
+                        scale: 0.68, 
+                        rotation: 0 
+                    }, 
+                    description: "전체 크기가 작게 감소" 
+                }, 
+                { 
+                    id: "k3", 
+                    name: "과부하", 
+                    code: "COR-OVR", 
+                    value: { 
+                        scale: 1, 
+                        rotation: 45 
+                    }, 
+                    description: "외형의 방향이 회전" 
+                }, 
+                { 
+                    id: "k4", 
+                    name: "편향", 
+                    code: "COR-TLT", 
+                    value: { 
+                        scale: 1.12, 
+                        rotation: -22 
+                    }, 
+                    description: "크기와 방향이 함께 변화" 
+                } 
+            ] 
+        }; 
+ 
+        /* ========================================================= 
+           3. 프리셋 조합 
+           ========================================================= */ 
+        const goldRecipes = [ 
+            { 
+                name: "태양의 사자", 
+                codes: ["c1", "c4", "s4", "p1", "e1", "m1", "k1"], 
+                description: "적·황색 + 육각형 + 박동" 
+            }, 
+            { 
+                name: "심해의 고스트", 
+                codes: ["c2", "c5", "s1", "p4", "e2", "m3", "k2"], 
+                description: "청·흑색 + 원형 + 부유" 
+            }, 
+            { 
+                name: "사이버 코어", 
+                codes: ["c2", "c4", "c6", "s2", "p2", "e3", "m2", "k3"], 
+                description: "다중 색상 + 회로 + 회전" 
+            }, 
+            { 
+                name: "독성 포자", 
+                codes: ["c3", "c5", "s5", "p1", "e4", "m4", "k4"], 
+                description: "녹·흑색 + 별형 + 발광 진동" 
+            } 
+        ]; 
+ 
+        /* ========================================================= 
+           4. 상태 변수 
+           ========================================================= */ 
+        let sequence = []; 
+        let baselineSequence = []; 
+        let mutationCount = 0; 
+        let mutatedSlotIndex = -1; 
+        let currentCategory = "color"; 
+        let experimentLog = []; 
+ 
+        let discoveredSpecimens = loadJSON( 
+            "gene_lab_encyclopedia_v10", 
+            {} 
+        ); 
+ 
+        /* ========================================================= 
+           5. DOM 참조 
+           ========================================================= */ 
+        const elements = { 
+            categoryTabs: document.querySelectorAll(".tab"), 
+            codonList: document.getElementById("codon-list"), 
+            recipeList: document.getElementById("recipe-list"), 
+            categoryDescription: document.getElementById("category-description"), 
+            categoryCount: document.getElementById("category-count"), 
+ 
+            slotDisplay: document.getElementById("slot-display"), 
+            mutateBtn: document.getElementById("mutate-btn"), 
+            expressBtn: document.getElementById("express-btn"), 
+            undoBtn: document.getElementById("undo-btn"), 
+            saveBtn: document.getElementById("save-btn"), 
+            resetBtn: document.getElementById("reset-btn"), 
+            downloadBtn: document.getElementById("download-btn"), 
+ 
+            beforeOrganism: document.getElementById("organism-before"), 
+            afterOrganism: document.getElementById("organism-after"), 
+            beforePlaceholder: document.getElementById("before-placeholder"), 
+            afterPlaceholder: document.getElementById("after-placeholder"), 
+            beforeState: document.getElementById("before-state"), 
+            afterState: document.getElementById("after-state"), 
+            beforeSummary: document.getElementById("before-summary"), 
+            afterSummary: document.getElementById("after-summary"), 
+ 
+            differenceLevel: document.getElementById("difference-level"), 
+            differenceReport: document.getElementById("difference-report"), 
+ 
+            experimentLog: document.getElementById("experiment-log"), 
+            clearLogBtn: document.getElementById("clear-log-btn"), 
+            copyLogBtn: document.getElementById("copy-log-btn"), 
+ 
+            encyclopediaGrid: document.getElementById("encyclopedia-grid"), 
+            completionRate: document.getElementById("completion-rate"), 
+            progressBar: document.getElementById("progress-bar"), 
+ 
+            statSelected: document.getElementById("stat-selected"), 
+            statMutations: document.getElementById("stat-mutations"), 
+            statSpecies: document.getElementById("stat-species"), 
+            mutationStatus: document.getElementById("mutation-status"), 
+            storageStatus: document.getElementById("storage-status"), 
+ 
+            rightTabs: document.querySelectorAll(".right-tab"), 
+            rightContents: document.querySelectorAll(".right-content"), 
+ 
+            helpBtn: document.getElementById("help-btn"), 
+            helpModal: document.getElementById("help-modal"), 
+            modalCloseBtn: document.getElementById("modal-close-btn"), 
+ 
+            toastContainer: document.getElementById("toast-container") 
+        }; 
+ 
+        /* ========================================================= 
+           6. 초기화 
+           ========================================================= */ 
+        function init() { 
+            bindEvents(); 
+            renderRecipes(); 
+            renderEncyclopedia(); 
+            renderSlots(); 
+            setCategory("color"); 
+            updateAll(); 
+ 
+            addLog( 
+                "시뮬레이션이 시작되었습니다. 형질 정보를 선택해 실험을 진행하세요.", 
+                "normal" 
+            ); 
+        } 
+ 
+        /* ========================================================= 
+           7. 이벤트 연결 
+           ========================================================= */ 
+        function bindEvents() { 
+            elements.categoryTabs.forEach((tab) => { 
+                tab.addEventListener("click", () => { 
+                    setCategory(tab.dataset.category); 
+                }); 
+            }); 
+ 
+            elements.undoBtn.addEventListener("click", undo); 
+            elements.expressBtn.addEventListener("click", setBaseline); 
+            elements.mutateBtn.addEventListener("click", mutate); 
+            elements.saveBtn.addEventListener("click", saveSpecimen); 
+            elements.resetBtn.addEventListener("click", resetExperiment); 
+            elements.downloadBtn.addEventListener("click", downloadExperimentRecord); 
+ 
+            elements.clearLogBtn.addEventListener("click", clearLog); 
+            elements.copyLogBtn.addEventListener("click", copyLog); 
+ 
+            elements.rightTabs.forEach((tab) => { 
+                tab.addEventListener("click", () => { 
+                    openRightTab(tab.dataset.target); 
+                }); 
+            }); 
+ 
+            elements.helpBtn.addEventListener("click", openHelpModal); 
+            elements.modalCloseBtn.addEventListener("click", closeHelpModal); 
+ 
+            elements.helpModal.addEventListener("click", (event) => { 
+                if (event.target === elements.helpModal) { 
+                    closeHelpModal(); 
+                } 
+            }); 
+ 
+            document.addEventListener("keydown", (event) => { 
+                if (event.key === "Escape") { 
+                    closeHelpModal(); 
+                } 
+            }); 
+        } 
+ 
+        /* ========================================================= 
+           8. 범주 선택 및 라이브러리 렌더링 
+           ========================================================= */ 
+        function setCategory(category) { 
+            currentCategory = category; 
+ 
+            elements.categoryTabs.forEach((tab) => { 
+                const tabCategory = tab.dataset.category; 
+                const count = sequence.filter( 
+                    (item) => item.type === tabCategory 
+                ).length; 
+ 
+                tab.textContent = `${getCategoryName(tabCategory)} 
+${count}/${CONFIG.limits[tabCategory]}`; 
+                tab.classList.toggle( 
+                    "active", 
+                    tabCategory === category 
+                ); 
+            }); 
+ 
+            elements.categoryDescription.textContent = 
+                CONFIG.categoryDescriptions[category]; 
+ 
+            elements.categoryCount.textContent = 
+                `${traits[category].length}종`; 
+ 
+            renderTraitLibrary(category); 
+        } 
+ 
+        function renderTraitLibrary(category) { 
+            elements.codonList.innerHTML = ""; 
+ 
+            const selectedCount = sequence.filter( 
+                (item) => item.type === category 
+            ).length; 
+ 
+            const isCategoryFull = 
+                selectedCount >= CONFIG.limits[category]; 
+ 
+            traits[category].forEach((item) => { 
+                const card = document.createElement("button"); 
+                card.type = "button"; 
+                card.className = "codon-item"; 
+                card.style.setProperty( 
+                    "--item-color", 
+                    CONFIG.colors[category] 
+                ); 
+ 
+                if (isCategoryFull || sequence.length >= CONFIG.maxSlots) { 
+                    card.classList.add("disabled"); 
+                    card.disabled = true; 
+                } 
+ 
+                card.innerHTML = ` 
+                    <span class="codon-code">${escapeHTML(item.code)}</span> 
+                    <span class="codon-tag">${getCategoryName(category)}</span> 
+                    <div class="codon-name">${escapeHTML(item.name)}</div> 
+                    <div class="codon-desc">${escapeHTML(item.description)}</div> 
+                `; 
+ 
+                card.addEventListener("click", () => { 
+                    addTrait(category, item); 
+                }); 
+ 
+                elements.codonList.appendChild(card); 
+            }); 
+        } 
+ 
+        /* ========================================================= 
+           9. 형질 추가 및 취소 
+           ========================================================= */ 
+        function addTrait(type, item) { 
+            if (sequence.length >= CONFIG.maxSlots) { 
+                showToast("최대 8개의 유전정보만 선택할 수 있습니다.", "warning"); 
+                return; 
+            } 
+ 
+            const count = sequence.filter( 
+                (selected) => selected.type === type 
+            ).length; 
+ 
+            if (count >= CONFIG.limits[type]) { 
+                showToast( 
+                    `${getCategoryName(type)} 범주의 선택 한도에 도달했습니다.`, 
+                    "warning" 
+                ); 
+                return; 
+            } 
+ 
+            sequence.push({ 
+                ...deepClone(item), 
+                type 
+            }); 
+ 
+            mutatedSlotIndex = -1; 
+ 
+            addLog( 
+                `${getCategoryName(type)} 정보 ‘${item.name}’을(를) 배열에 추가했습니다.`, 
+                "normal" 
+            ); 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(true); 
+            setCategory(type); 
+            updateAll(); 
+        } 
+ 
+        function undo() { 
+            if (sequence.length === 0) { 
+                showToast("취소할 정보가 없습니다.", "warning"); 
+                return; 
+            } 
+ 
+            const removed = sequence.pop(); 
+            mutationCount = 0; 
+            mutatedSlotIndex = -1; 
+ 
+            addLog( 
+                `마지막 정보 ‘${removed.name}’을(를) 배열에서 제거했습니다.`, 
+                "warning" 
+            ); 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(true); 
+            setCategory(currentCategory); 
+            updateAll(); 
+        } 
+ 
+        /* ========================================================= 
+           10. 슬롯 렌더링 
+           ========================================================= */ 
+        function renderSlots() { 
+            for (let index = 0; index < CONFIG.maxSlots; index += 1) { 
+                const slot = document.getElementById(`slot-${index}`); 
+                const data = sequence[index]; 
+ 
+                slot.className = "slot"; 
+                slot.removeAttribute("style"); 
+ 
+                if (data) { 
+                    slot.classList.add("filled"); 
+ 
+                    if (index === mutatedSlotIndex) { 
+                        slot.classList.add("mutated"); 
+                    } 
+ 
+                    slot.style.setProperty( 
+                        "--attr-color", 
+                        CONFIG.colors[data.type] 
+                    ); 
+                    slot.style.setProperty( 
+                        "--attr-color-alpha", 
+                        "rgba(0,242,255,0.12)" 
+                    ); 
+ 
+                    slot.innerHTML = ` 
+                        <span class="slot-index">${index + 1}</span> 
+                        <span class="slot-category">${getCategoryName(data.type)}</span> 
+                        <span class="slot-name">${escapeHTML(data.name)}</span> 
+                        <span class="slot-code">${escapeHTML(data.code)}</span> 
+                    `; 
+                } else { 
+                    slot.innerHTML = ` 
+                        <span class="slot-index">${index + 1}</span> 
+                        <span class="slot-empty">＋</span> 
+                    `; 
+                } 
+            } 
+        } 
+ 
+        /* ========================================================= 
+           11. 기준 표현형 설정 
+           ========================================================= */ 
+        function setBaseline() { 
+            if (sequence.length === 0) { 
+                showToast("먼저 유전정보를 선택해 주세요.", "warning"); 
+                return; 
+            } 
+ 
+            baselineSequence = deepClone(sequence); 
+            mutationCount = 0; 
+            mutatedSlotIndex = -1; 
+ 
+            renderOrganism( 
+                baselineSequence, 
+                "before", 
+                false 
+            ); 
+ 
+            renderOrganism( 
+                sequence, 
+                "after", 
+                false 
+            ); 
+ 
+            elements.beforeState.textContent = 
+                `${baselineSequence.length}개 정보 기준 저장`; 
+ 
+            addLog( 
+                `현재 조합을 기준 표현형으로 저장했습니다. (${sequence.map((item) => 
+item.name).join(", ")})`, 
+                "normal" 
+            ); 
+ 
+            analyzeDifference(); 
+            updateAll(); 
+            showToast("기준 표현형이 저장되었습니다.", "success"); 
+        } 
+ 
+        /* ========================================================= 
+           12. 돌연변이 
+           ========================================================= */ 
+        function mutate() { 
+            if (sequence.length === 0) { 
+                showToast("돌연변이를 적용할 정보가 없습니다.", "warning"); 
+                return; 
+            } 
+ 
+            if (baselineSequence.length === 0) { 
+                baselineSequence = deepClone(sequence); 
+                renderOrganism( 
+                    baselineSequence, 
+                    "before", 
+                    false 
+                ); 
+                elements.beforeState.textContent = 
+                    "돌연변이 직전 자동 저장"; 
+            } 
+ 
+            if (mutationCount >= CONFIG.maxMutations) { 
+                showToast("돌연변이는 최대 4회까지 가능합니다.", "warning"); 
+                return; 
+            } 
+ 
+            const targetIndex = randomInteger(sequence.length); 
+            const previousTrait = sequence[targetIndex]; 
+            const candidates = traits[previousTrait.type].filter( 
+                (candidate) => candidate.id !== previousTrait.id 
+            ); 
+ 
+            if (candidates.length === 0) { 
+                showToast("대체 가능한 형질 정보가 없습니다.", "error"); 
+                return; 
+            } 
+ 
+            const nextTrait = candidates[randomInteger(candidates.length)]; 
+ 
+            sequence[targetIndex] = { 
+                ...deepClone(nextTrait), 
+                type: previousTrait.type 
+            }; 
+ 
+            mutationCount += 1; 
+            mutatedSlotIndex = targetIndex; 
+ 
+            addLog( 
+                `${targetIndex + 1}번 위치에서 돌연변이 발생: ‘${previousTrait.name}’ → 
+‘${nextTrait.name}’`, 
+                "mutation" 
+            ); 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(false); 
+            setCategory(currentCategory); 
+            analyzeDifference(); 
+            updateAll(); 
+            showToast( 
+                `${getCategoryName(previousTrait.type)} 정보가 변이되었습니다.`, 
+                "success" 
+            ); 
+        } 
+ 
+        /* ========================================================= 
+           13. 표현형 계산 
+           ========================================================= */ 
+        function calculatePhenotype(targetSequence) { 
+            let red = 0; 
+            let green = 0; 
+            let blue = 0; 
+            let colorCount = 0; 
+ 
+            let borderRadius = "50%"; 
+            let clipPath = "none"; 
+            let shapeName = "기본 원형"; 
+ 
+            let patternImage = "none"; 
+            let patternSize = "auto"; 
+            let patternName = "없음"; 
+ 
+            const shadows = []; 
+            const filters = []; 
+            const effectNames = []; 
+ 
+            let animation = "none"; 
+            let moveName = "정지"; 
+ 
+            let scale = 1; 
+            let rotation = 0; 
+            let coreName = "기본 크기"; 
+ 
+            targetSequence.forEach((trait) => { 
+                if (trait.type === "color") { 
+                    red += trait.value[0]; 
+                    green += trait.value[1]; 
+                    blue += trait.value[2]; 
+                    colorCount += 1; 
+                } 
+ 
+                if (trait.type === "shape") { 
+                    borderRadius = trait.value.borderRadius; 
+                    clipPath = trait.value.clipPath; 
+                    shapeName = trait.name; 
+                } 
+ 
+                if (trait.type === "pattern") { 
+                    patternImage = trait.value; 
+                    patternSize = trait.size || "auto"; 
+                    patternName = trait.name; 
+                } 
+ 
+                if (trait.type === "effect") { 
+                    shadows.push(trait.value.shadow); 
+                    filters.push(trait.value.filter); 
+                    effectNames.push(trait.name); 
+                } 
+ 
+                if (trait.type === "move") { 
+                    animation = trait.value; 
+                    moveName = trait.name; 
+                } 
+ 
+                if (trait.type === "core") { 
+                    scale = trait.value.scale; 
+                    rotation = trait.value.rotation; 
+                    coreName = trait.name; 
+                } 
+            }); 
+ 
+            const finalColor = colorCount > 0 
+                ? `rgb(${Math.round(red / colorCount)}, ${Math.round(green / colorCount)}, 
+${Math.round(blue / colorCount)})` 
+                : "rgb(92, 102, 114)"; 
+ 
+            return { 
+                finalColor, 
+                borderRadius, 
+                clipPath, 
+                shapeName, 
+                patternImage, 
+                patternSize, 
+                patternName, 
+                shadow: shadows.length > 0 ? shadows.join(", ") : "none", 
+                filter: filters.length > 0 ? filters.join(" ") : "none", 
+                effectName: effectNames.length > 0 ? effectNames.join(" + ") : "없음", 
+                animation, 
+                moveName, 
+                scale, 
+                rotation, 
+                coreName, 
+                colorCount 
+            }; 
+        } 
+ 
+        /* ========================================================= 
+           14. 표현형 렌더링 
+           ========================================================= */ 
+        function renderCurrentPhenotype(isPreview) { 
+            renderOrganism( 
+                sequence, 
+                "after", 
+                isPreview 
+            ); 
+ 
+            elements.afterState.textContent = sequence.length > 0 
+                ? `${sequence.length}개 정보 실시간 반영` 
+                : "실시간 미리보기"; 
+ 
+            analyzeDifference(); 
+        } 
+ 
+        function renderOrganism(targetSequence, target, isPreview) { 
+            const isBefore = target === "before"; 
+            const organism = isBefore 
+                ? elements.beforeOrganism 
+                : elements.afterOrganism; 
+ 
+            const placeholder = isBefore 
+                ? elements.beforePlaceholder 
+                : elements.afterPlaceholder; 
+ 
+            const summary = isBefore 
+                ? elements.beforeSummary 
+                : elements.afterSummary; 
+ 
+            const baseLayer = document.getElementById(`${target}-base`); 
+            const patternLayer = document.getElementById(`${target}-pattern`); 
+            const effectLayer = document.getElementById(`${target}-effect`); 
+ 
+            if (targetSequence.length === 0) { 
+                organism.classList.add("hidden"); 
+                placeholder.style.display = "block"; 
+                summary.innerHTML = ""; 
+                return; 
+            } 
+ 
+            const phenotype = calculatePhenotype(targetSequence); 
+ 
+            organism.classList.remove("hidden"); 
+            placeholder.style.display = "none"; 
+ 
+            baseLayer.style.backgroundColor = phenotype.finalColor; 
+            baseLayer.style.borderRadius = phenotype.borderRadius; 
+            baseLayer.style.clipPath = phenotype.clipPath; 
+ 
+            patternLayer.style.backgroundImage = phenotype.patternImage; 
+            patternLayer.style.backgroundSize = phenotype.patternSize; 
+            patternLayer.style.borderRadius = phenotype.borderRadius; 
+            patternLayer.style.clipPath = phenotype.clipPath; 
+            patternLayer.style.opacity = "0.72"; 
+ 
+            effectLayer.style.boxShadow = phenotype.shadow; 
+            effectLayer.style.filter = phenotype.filter; 
+            effectLayer.style.borderRadius = phenotype.borderRadius; 
+            effectLayer.style.clipPath = phenotype.clipPath; 
+ 
+            organism.style.animation = phenotype.animation; 
+            organism.style.transform = 
+                `scale(${phenotype.scale}) rotate(${phenotype.rotation}deg)`; 
+            organism.style.filter = isPreview 
+                ? "blur(2px) saturate(0.85)" 
+                : "none"; 
+ 
+            if (!isPreview) { 
+                organism.animate( 
+                    [ 
+                        { 
+                            opacity: 0.2, 
+                            transform: "scale(0.2) rotate(-120deg)" 
+                        }, 
+                        { 
+                            opacity: 1, 
+                            transform: `scale(${phenotype.scale}) rotate(${phenotype.rotation}deg)` 
+                        } 
+                    ], 
+                    { 
+                        duration: 650, 
+                        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" 
+                    } 
+                ); 
+            } 
+ 
+            summary.innerHTML = createPhenotypeSummaryHTML(phenotype); 
+        } 
+ 
+        function createPhenotypeSummaryHTML(phenotype) { 
+            const entries = [ 
+                ["색상", phenotype.finalColor], 
+                ["골격", phenotype.shapeName], 
+                ["무늬", phenotype.patternName], 
+                ["효과", phenotype.effectName], 
+                ["운동", phenotype.moveName], 
+                ["심핵", phenotype.coreName] 
+            ]; 
+ 
+            return entries.map(([label, value]) => ` 
+                <div class="phenotype-item"> 
+                    <strong>${escapeHTML(label)}</strong> 
+                    ${escapeHTML(value)} 
+                </div> 
+            `).join(""); 
+        } 
+ 
+        /* ========================================================= 
+           15. 기준-현재 표현형 차이 분석 
+           ========================================================= */ 
+        function analyzeDifference() { 
+            if (baselineSequence.length === 0 || sequence.length === 0) { 
+                elements.differenceLevel.textContent = "비교 대기"; 
+                elements.differenceReport.textContent = 
+                    "기준 형질을 발현한 뒤 돌연변이를 실행하면 변화 내용을 분석합니다."; 
+                return; 
+            } 
+ 
+            const before = calculatePhenotype(baselineSequence); 
+            const after = calculatePhenotype(sequence); 
+            const differences = []; 
+            let score = 0; 
+ 
+            if (before.finalColor !== after.finalColor) { 
+                differences.push( 
+                    `색상 값이 ${before.finalColor}에서 ${after.finalColor}로 변했습니다.` 
+                ); 
+                score += 1; 
+            } 
+ 
+            if (before.shapeName !== after.shapeName) { 
+                differences.push( 
+                    `골격이 ‘${before.shapeName}’에서 ‘${after.shapeName}’로 변했습니다.` 
+                ); 
+                score += 3; 
+            } 
+ 
+            if (before.patternName !== after.patternName) { 
+                differences.push( 
+                    `표면 무늬가 ‘${before.patternName}’에서 ‘${after.patternName}’로 
+변했습니다.` 
+                ); 
+                score += 1; 
+            } 
+ 
+            if (before.effectName !== after.effectName) { 
+                differences.push( 
+                    `시각 효과가 ‘${before.effectName}’에서 ‘${after.effectName}’로 변했습니다.` 
+                ); 
+                score += 1; 
+            } 
+ 
+            if (before.moveName !== after.moveName) { 
+                differences.push( 
+                    `운동 방식이 ‘${before.moveName}’에서 ‘${after.moveName}’로 변했습니다.` 
+                ); 
+                score += 2; 
+            } 
+ 
+            if (before.coreName !== after.coreName) { 
+                differences.push( 
+                    `심핵 특성이 ‘${before.coreName}’에서 ‘${after.coreName}’로 변했습니다.` 
+                ); 
+                score += 3; 
+            } 
+ 
+            if (differences.length === 0) { 
+                elements.differenceLevel.textContent = "차이 없음"; 
+                elements.differenceReport.innerHTML = 
+                    "현재 표현형은 기준 표현형과 동일합니다."; 
+                return; 
+            } 
+ 
+            let level = "작은 변화"; 
+ 
+            if (score >= 5) { 
+                level = "큰 변화"; 
+            } else if (score >= 3) { 
+                level = "중간 변화"; 
+            } 
+ 
+            elements.differenceLevel.textContent = level; 
+ 
+            const interpretation = score >= 5 
+                ? "외형이나 크기·운동처럼 눈에 띄는 핵심 형질이 변하여 표현형 차이가 크게 나타났습니다." 
+                : score >= 3 
+                    ? "일부 주요 형질이 달라져 비교 가능한 수준의 표현형 변화가 나타났습니다." 
+                    : "색상이나 표면 효과 중심의 비교적 작은 표현형 변화가 나타났습니다."; 
+ 
+            elements.differenceReport.innerHTML = ` 
+                <strong style="color: var(--primary);">관찰 결과</strong> 
+                <ul style="padding-left: 18px; margin: 7px 0;"> 
+                    ${differences.map((item) => `<li>${escapeHTML(item)}</li>`).join("")} 
+                </ul> 
+                <strong style="color: var(--success);">해석</strong><br> 
+                ${escapeHTML(interpretation)} 
+                <br><br> 
+                실제 생명체에서도 변이가 발생한 유전자의 기능과 위치에 따라 
+                표현형 변화의 크기가 달라질 수 있습니다. 
+            `; 
+        } 
+ 
+        /* ========================================================= 
+           16. 프리셋 렌더링 및 불러오기 
+           ========================================================= */ 
+        function renderRecipes() { 
+            elements.recipeList.innerHTML = ""; 
+ 
+            goldRecipes.forEach((recipe) => { 
+                const item = document.createElement("button"); 
+                item.type = "button"; 
+                item.className = "recipe-item"; 
+ 
+                item.innerHTML = ` 
+                    <div> 
+                        <div class="recipe-name">${escapeHTML(recipe.name)}</div> 
+                        <div class="recipe-desc">${escapeHTML(recipe.description)}</div> 
+                    </div> 
+                    <span class="recipe-load">불러오기</span> 
+                `; 
+ 
+                item.addEventListener("click", () => { 
+                    loadRecipe(recipe); 
+                }); 
+ 
+                elements.recipeList.appendChild(item); 
+            }); 
+        } 
+ 
+        function loadRecipe(recipe) { 
+            sequence = recipe.codes 
+                .map((code) => findTraitById(code)) 
+                .filter(Boolean); 
+ 
+            baselineSequence = []; 
+            mutationCount = 0; 
+            mutatedSlotIndex = -1; 
+ 
+            addLog( 
+                `황금 레시피 ‘${recipe.name}’을(를) 불러왔습니다.`, 
+                "normal" 
+            ); 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(false); 
+            clearBaselineView(); 
+            setCategory(currentCategory); 
+            updateAll(); 
+            showToast(`${recipe.name} 조합을 불러왔습니다.`, "success"); 
+        } 
+ 
+        /* ========================================================= 
+           17. 도감 저장 및 불러오기 
+           ========================================================= */ 
+        function saveSpecimen() { 
+            if (sequence.length < 3) { 
+                showToast("최소 3개 이상의 정보가 필요합니다.", "warning"); 
+                return; 
+            } 
+ 
+            const defaultName = `가상 생명체 ${Object.keys(discoveredSpecimens).length + 1}`; 
+            const nameInput = window.prompt( 
+                "이 생명체의 종 이름을 입력하세요.", 
+                defaultName 
+            ); 
+ 
+            if (nameInput === null) { 
+                return; 
+            } 
+ 
+            const name = nameInput.trim(); 
+ 
+            if (!name) { 
+                showToast("종 이름을 입력해야 합니다.", "warning"); 
+                return; 
+            } 
+ 
+            const key = createSequenceKey(sequence); 
+ 
+            discoveredSpecimens[key] = { 
+                name, 
+                sequence: deepClone(sequence), 
+                createdAt: new Date().toISOString(), 
+                mutationCount 
+            }; 
+ 
+            saveJSON( 
+                "gene_lab_encyclopedia_v10", 
+                discoveredSpecimens 
+            ); 
+ 
+            addLog( 
+                `현재 조합을 ‘${name}’이라는 이름으로 도감에 저장했습니다.`, 
+                "normal" 
+            ); 
+ 
+            renderEncyclopedia(); 
+            updateAll(); 
+            showToast("종 도감에 저장되었습니다.", "success"); 
+        } 
+ 
+        function renderEncyclopedia() { 
+            elements.encyclopediaGrid.innerHTML = ""; 
+ 
+            const entries = Object.entries(discoveredSpecimens); 
+            const count = entries.length; 
+ 
+            entries.forEach(([key, specimen]) => { 
+                const item = document.createElement("button"); 
+                item.type = "button"; 
+                item.className = "specimen unlocked"; 
+                item.title = `${specimen.name} 불러오기`; 
+ 
+                item.innerHTML = ` 
+                    <span class="specimen-icon">
+🧬
+</span> 
+                    <span class="specimen-name">${escapeHTML(specimen.name)}</span> 
+                `; 
+ 
+                item.addEventListener("click", () => { 
+                    loadSpecimen(key); 
+                }); 
+ 
+                elements.encyclopediaGrid.appendChild(item); 
+            }); 
+ 
+            const lockedCount = Math.max( 
+                0, 
+                CONFIG.targetSpecies - count 
+            ); 
+ 
+            for (let index = 0; index < lockedCount; index += 1) { 
+                const locked = document.createElement("div"); 
+                locked.className = "specimen"; 
+                locked.innerHTML = `<span class="specimen-icon">?</span>`; 
+                elements.encyclopediaGrid.appendChild(locked); 
+            } 
+ 
+            const percentage = Math.min( 
+                100, 
+                Math.round((count / CONFIG.targetSpecies) * 100) 
+            ); 
+ 
+            elements.completionRate.textContent = `${percentage}% 발견`; 
+            elements.progressBar.style.width = `${percentage}%`; 
+            elements.statSpecies.textContent = count; 
+        } 
+ 
+        function loadSpecimen(key) { 
+            const specimen = discoveredSpecimens[key]; 
+ 
+            if (!specimen) { 
+                showToast("저장된 표본을 찾을 수 없습니다.", "error"); 
+                return; 
+            } 
+ 
+            sequence = deepClone(specimen.sequence); 
+            baselineSequence = []; 
+            mutationCount = 0; 
+            mutatedSlotIndex = -1; 
+ 
+            addLog( 
+                `도감에서 ‘${specimen.name}’ 표본을 불러왔습니다.`, 
+                "normal" 
+            ); 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(false); 
+            clearBaselineView(); 
+            setCategory(currentCategory); 
+            updateAll(); 
+            openRightTab("encyclopedia-content"); 
+            showToast(`${specimen.name} 표본을 불러왔습니다.`, "success"); 
+        } 
+ 
+        /* ========================================================= 
+           18. 실험 기록 
+           ========================================================= */ 
+        function addLog(message, type = "normal") { 
+            const now = new Date(); 
+            const time = now.toLocaleTimeString("ko-KR", { 
+                hour: "2-digit", 
+                minute: "2-digit", 
+                second: "2-digit" 
+            }); 
+ 
+            experimentLog.unshift({ 
+                time, 
+                message, 
+                type 
+            }); 
+ 
+            if (experimentLog.length > 80) { 
+                experimentLog = experimentLog.slice(0, 80); 
+            } 
+ 
+            renderLog(); 
+        } 
+ 
+        function renderLog() { 
+            elements.experimentLog.innerHTML = ""; 
+ 
+            if (experimentLog.length === 0) { 
+                elements.experimentLog.innerHTML = ` 
+                    <div class="limitation-box"> 
+                        아직 기록된 실험 활동이 없습니다. 
+                    </div> 
+                `; 
+                return; 
+            } 
+ 
+            experimentLog.forEach((entry) => { 
+                const item = document.createElement("div"); 
+                item.className = `log-item ${entry.type}`; 
+                item.innerHTML = ` 
+                    <div class="log-time">${escapeHTML(entry.time)}</div> 
+                    <div class="log-message">${escapeHTML(entry.message)}</div> 
+                `; 
+                elements.experimentLog.appendChild(item); 
+            }); 
+        } 
+ 
+        function clearLog() { 
+            experimentLog = []; 
+            renderLog(); 
+            showToast("실험 기록을 비웠습니다.", "success"); 
+        } 
+ 
+        async function copyLog() { 
+            if (experimentLog.length === 0) { 
+                showToast("복사할 기록이 없습니다.", "warning"); 
+                return; 
+            } 
+ 
+            const text = experimentLog 
+                .slice() 
+                .reverse() 
+                .map((entry) => `[${entry.time}] ${entry.message}`) 
+                .join("\n"); 
+ 
+            try { 
+                await navigator.clipboard.writeText(text); 
+                showToast("실험 기록을 클립보드에 복사했습니다.", "success"); 
+            } catch (error) { 
+                showToast("클립보드 복사에 실패했습니다.", "error"); 
+            } 
+        } 
+ 
+        /* ========================================================= 
+           19. 실험 기록 파일 내려받기 
+           ========================================================= */ 
+        function downloadExperimentRecord() { 
+            if (sequence.length === 0 && experimentLog.length === 0) { 
+                showToast("저장할 실험 내용이 없습니다.", "warning"); 
+                return; 
+            } 
+ 
+            const record = { 
+                title: "유전자 LAB 표현형 변화 실험 기록", 
+                exportedAt: new Date().toISOString(), 
+                baselineSequence, 
+                currentSequence: sequence, 
+                mutationCount, 
+                phenotypeBefore: baselineSequence.length > 0 
+                    ? calculatePhenotype(baselineSequence) 
+                    : null, 
+                phenotypeAfter: sequence.length > 0 
+                    ? calculatePhenotype(sequence) 
+                    : null, 
+                logs: experimentLog.slice().reverse() 
+            }; 
+ 
+            const blob = new Blob( 
+                [JSON.stringify(record, null, 2)], 
+                { type: "application/json;charset=utf-8" } 
+            ); 
+ 
+            const url = URL.createObjectURL(blob); 
+            const link = document.createElement("a"); 
+            link.href = url; 
+            link.download = `gene_lab_record_${formatDateForFile(new Date())}.json`; 
+            document.body.appendChild(link); 
+            link.click(); 
+            link.remove(); 
+            URL.revokeObjectURL(url); 
+ 
+            addLog("실험 기록 파일을 내려받았습니다.", "normal"); 
+            showToast("실험 기록을 JSON 파일로 저장했습니다.", "success"); 
+        } 
+ 
+        /* ========================================================= 
+           20. 초기화 
+           ========================================================= */ 
+        function resetExperiment() { 
+            const confirmed = window.confirm( 
+                "현재 배열과 비교 기준을 초기화하시겠습니까?\n도감 데이터는 유지됩니다." 
+            ); 
+ 
+            if (!confirmed) { 
+                return; 
+            } 
+ 
+            sequence = []; 
+            baselineSequence = []; 
+            mutationCount = 0; 
+            mutatedSlotIndex = -1; 
+ 
+            renderSlots(); 
+            renderCurrentPhenotype(true); 
+            clearBaselineView(); 
+            setCategory("color"); 
+            analyzeDifference(); 
+            updateAll(); 
+ 
+            addLog( 
+                "현재 실험 배열과 비교 기준을 초기화했습니다.", 
+                "warning" 
+            ); 
+ 
+            showToast("실험이 초기화되었습니다.", "success"); 
+        } 
+ 
+        function clearBaselineView() { 
+            elements.beforeOrganism.classList.add("hidden"); 
+            elements.beforePlaceholder.style.display = "block"; 
+            elements.beforeSummary.innerHTML = ""; 
+            elements.beforeState.textContent = "기준 서열 대기"; 
+        } 
+ 
+        /* ========================================================= 
+           21. 우측 탭과 모달 
+           ========================================================= */ 
+        function openRightTab(targetId) { 
+            elements.rightTabs.forEach((tab) => { 
+                tab.classList.toggle( 
+                    "active", 
+                    tab.dataset.target === targetId 
+                ); 
+            }); 
+ 
+            elements.rightContents.forEach((content) => { 
+                content.classList.toggle( 
+                    "active", 
+                    content.id === targetId 
+                ); 
+            }); 
+        } 
+ 
+        function openHelpModal() { 
+            elements.helpModal.classList.add("open"); 
+        } 
+ 
+        function closeHelpModal() { 
+            elements.helpModal.classList.remove("open"); 
+        } 
+ 
+        /* ========================================================= 
+           22. 상태 업데이트 
+           ========================================================= */ 
+        function updateAll() { 
+            elements.statSelected.textContent = sequence.length; 
+            elements.statMutations.textContent = mutationCount; 
+            elements.statSpecies.textContent = Object.keys(discoveredSpecimens).length; 
+ 
+            elements.undoBtn.disabled = sequence.length === 0; 
+            elements.expressBtn.disabled = sequence.length === 0; 
+            elements.saveBtn.disabled = sequence.length < 3; 
+            elements.mutateBtn.disabled = 
+                sequence.length === 0 || 
+                mutationCount >= CONFIG.maxMutations; 
+ 
+            elements.mutateBtn.textContent = 
+                `
+🧬
+ 돌연변이 ${mutationCount}/${CONFIG.maxMutations}`; 
+ 
+            elements.mutationStatus.textContent = mutationCount >= CONFIG.maxMutations 
+                ? "MUTATION MAX" 
+                : "MUTATION"; 
+ 
+            elements.storageStatus.textContent = "STORAGE"; 
+ 
+            renderEncyclopedia(); 
+        } 
+ 
+        /* ========================================================= 
+           23. 토스트 
+           ========================================================= */ 
+        function showToast(message, type = "normal") { 
+            const toast = document.createElement("div"); 
+            toast.className = `toast ${type}`; 
+            toast.textContent = message; 
+ 
+            elements.toastContainer.appendChild(toast); 
+ 
+            window.setTimeout(() => { 
+                toast.style.opacity = "0"; 
+                toast.style.transform = "translateY(8px)"; 
+            }, 2600); 
+ 
+            window.setTimeout(() => { 
+                toast.remove(); 
+            }, 3000); 
+        } 
+ 
+        /* ========================================================= 
+           24. 유틸리티 함수 
+           ========================================================= */ 
+        function getCategoryName(category) { 
+            const names = { 
+                color: "색상", 
+                shape: "골격", 
+                pattern: "무늬", 
+                effect: "효과", 
+                move: "운동", 
+                core: "심핵" 
+            }; 
+ 
+            return names[category] || category; 
+        } 
+ 
+        function findTraitById(id) { 
+            for (const [type, items] of Object.entries(traits)) { 
+                const found = items.find((item) => item.id === id); 
+ 
+                if (found) { 
+                    return { 
+                        ...deepClone(found), 
+                        type 
+                    }; 
+                } 
+            } 
+ 
+            return null; 
+        } 
+ 
+        function createSequenceKey(targetSequence) { 
+            return targetSequence 
+                .map((item) => item.id) 
+                .sort() 
+                .join("|"); 
+        } 
+ 
+        function randomInteger(max) { 
+            return Math.floor(Math.random() * max); 
+        } 
+ 
+        function deepClone(value) { 
+            return JSON.parse(JSON.stringify(value)); 
+        } 
+ 
+        function escapeHTML(value) { 
+            return String(value) 
+                .replaceAll("&", "&amp;") 
+                .replaceAll("<", "&lt;") 
+                .replaceAll(">", "&gt;") 
+                .replaceAll('"', "&quot;") 
+                .replaceAll("'", "&#039;"); 
+        } 
+ 
+        function saveJSON(key, value) { 
+            try { 
+                localStorage.setItem( 
+                    key, 
+                    JSON.stringify(value) 
+                ); 
+            } catch (error) { 
+                console.error("로컬 저장 실패:", error); 
+                showToast("브라우저 저장 공간에 기록하지 못했습니다.", "error"); 
+            } 
+        } 
+ 
+        function loadJSON(key, fallback) { 
+            try { 
+                const raw = localStorage.getItem(key); 
+                return raw ? JSON.parse(raw) : fallback; 
+            } catch (error) { 
+                console.error("로컬 데이터 불러오기 실패:", error); 
+                return fallback; 
+            } 
+        } 
+ 
+        function formatDateForFile(date) { 
+            const year = date.getFullYear(); 
+            const month = String(date.getMonth() + 1).padStart(2, "0"); 
+            const day = String(date.getDate()).padStart(2, "0"); 
+            const hour = String(date.getHours()).padStart(2, "0"); 
+            const minute = String(date.getMinutes()).padStart(2, "0"); 
+ 
+            return `${year}${month}${day}_${hour}${minute}`; 
+        } 
+ 
+        /* ========================================================= 
+           25. 실행 
+           ========================================================= */ 
+        init(); 
+    </script> 
+</body> 
+</html>

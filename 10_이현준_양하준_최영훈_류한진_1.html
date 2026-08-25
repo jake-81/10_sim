@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>원소 합성로 · Element Synthesizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d18;
+    --bg-alt:#0d1226;
+    --panel:#121933;
+    --panel-2:#161f3f;
+    --border:#252e56;
+    --text:#e9ecfb;
+    --text-dim:#9096b8;
+    --text-faint:#5c6389;
+
+    --success-a:#7c4dff;
+    --success-b:#22e6ff;
+    --fail-a:#ff5a5a;
+    --fail-b:#ffb259;
+
+    --alkali:#ffb74a;
+    --alkaline:#b6e24a;
+    --metalloid:#c58bff;
+    --nonmetal:#33d6ff;
+    --halogen:#4cffb0;
+    --noble:#6c7396;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, #1a2350 0%, transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 100%, #1a1140 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  button{font-family:inherit;}
+  button:focus-visible, .tile:focus-visible{
+    outline:2px solid var(--success-b);
+    outline-offset:3px;
+  }
+
+  .wrap{
+    max-width:920px;
+    margin:0 auto;
+    padding:48px 20px 80px;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    text-align:center;
+    margin-bottom:44px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.22em;
+    color:var(--success-b);
+    text-transform:uppercase;
+    margin:0 0 14px;
+    opacity:0.85;
+  }
+  h1{
+    font-family:'Orbitron',sans-serif;
+    font-weight:800;
+    font-size:clamp(32px,6vw,52px);
+    margin:0 0 14px;
+    letter-spacing:0.01em;
+    background:linear-gradient(120deg,#fff 10%,var(--success-b) 55%,var(--success-a) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{
+    color:var(--text-dim);
+    font-size:15px;
+    max-width:520px;
+    margin:0 auto;
+    line-height:1.6;
+  }
+
+  /* ---------- Periodic grid ---------- */
+  .grid-section{margin-bottom:40px;}
+  .grid-caption{
+    text-align:center;
+    font-size:13px;
+    color:var(--text-faint);
+    margin:0 0 16px;
+  }
+  .grid-caption b{color:var(--text-dim);font-weight:600;}
+  .periodic-scroll{
+    overflow-x:auto;
+    padding:6px 4px 14px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .periodic-grid{
+    display:grid;
+    grid-template-columns:repeat(18,minmax(38px,1fr));
+    grid-auto-rows:minmax(38px,1fr);
+    gap:6px;
+    min-width:684px;
+  }
+  .tile{
+    position:relative;
+    grid-row:var(--row);
+    grid-column:var(--col);
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:2px 0;
+    color:var(--text);
+    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .tile .num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:8px;
+    color:var(--text-faint);
+    position:absolute;
+    top:3px;
+    left:4px;
+  }
+  .tile .sym{
+    font-family:'Orbitron',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    line-height:1;
+  }
+  .tile .kname{
+    font-size:8px;
+    color:var(--text-faint);
+    margin-top:2px;
+    letter-spacing:-0.02em;
+  }
+  .tile::before{
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius:8px;
+    background:var(--cat-color);
+    opacity:0.08;
+    pointer-events:none;
+    transition:opacity .15s ease;
+  }
+  .tile:hover{
+    transform:translateY(-2px);
+    border-color:var(--cat-color);
+  }
+  .tile:hover::before{opacity:0.16;}
+
+  .tile.sel-a, .tile.sel-b{
+    border-color:var(--cat-color);
+    box-shadow:0 0 0 2px var(--cat-color), 0 0 18px -2px var(--cat-color);
+  }
+  .tile.sel-a::before, .tile.sel-b::before{opacity:0.28;}
+  .tile.sel-a .badge, .tile.sel-b .badge{
+    position:absolute;
+    bottom:2px;
+    right:4px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:8px;
+    font-weight:700;
+    color:var(--cat-color);
+  }
+  .tile.sel-a .badge::after{content:'A';}
+  .tile.sel-b .badge::after{content:'B';}
+  .tile.sel-a.sel-b .badge::after{content:'A·B';}
+
+  @media (prefers-reduced-motion: no-preference){
+    .tile.sel-a, .tile.sel-b{
+      animation:pulseSel 1.6s ease-in-out infinite;
+    }
+  }
+  @keyframes pulseSel{
+    0%,100%{ box-shadow:0 0 0 2px var(--cat-color), 0 0 14px -2px var(--cat-color);}
+    50%{ box-shadow:0 0 0 2px var(--cat-color), 0 0 24px 2px var(--cat-color);}
+  }
+
+  /* legend */
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:14px;
+    margin-top:14px;
+    font-size:11px;
+    color:var(--text-faint);
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;}
+
+  /* ---------- Reactor ---------- */
+  .reactor{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:22px;
+    margin:12px 0 30px;
+    flex-wrap:wrap;
+  }
+  .slot{
+    width:118px;
+    height:118px;
+    border-radius:16px;
+    background:var(--panel);
+    border:1px dashed var(--border);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    flex-shrink:0;
+  }
+  .slot .slot-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;
+    letter-spacing:0.12em;
+    color:var(--text-faint);
+    text-transform:uppercase;
+  }
+  .slot .slot-sym{
+    font-family:'Orbitron',sans-serif;
+    font-size:30px;
+    font-weight:700;
+    color:var(--text-faint);
+    transition:color .2s ease, text-shadow .2s ease;
+  }
+  .slot .slot-name{
+    font-size:11px;
+    color:var(--text-faint);
+  }
+  .slot.filled{border-style:solid;}
+  .slot.filled .slot-sym{color:var(--slot-color,var(--text));text-shadow:0 0 16px var(--slot-color,transparent);}
+  .slot.filled .slot-name{color:var(--text-dim);}
+
+  .core-wrap{
+    position:relative;
+    width:230px;
+    height:230px;
+    flex-shrink:0;
+  }
+  .core-ring{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 45%, #1b2450 0%, #0e1330 70%, transparent 100%);
+    border:1px solid var(--border);
+    box-shadow:inset 0 0 40px rgba(0,0,0,0.5);
+  }
+  .core-ring::before{
+    content:'';
+    position:absolute;
+    inset:14px;
+    border-radius:50%;
+    border:1px dashed #2c355e;
+    animation:spin 18s linear infinite;
+  }
+  .core-ring::after{
+    content:'';
+    position:absolute;
+    inset:34px;
+    border-radius:50%;
+    border:1px dashed #232a4f;
+    animation:spin 12s linear infinite reverse;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg);} }
+
+  #canvas{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    pointer-events:none;
+  }
+
+  .flash-layer{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    pointer-events:none;
+    opacity:0;
+  }
+  .flash-layer.success{background:radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(124,77,255,0.5) 35%, transparent 70%);}
+  .flash-layer.fail{background:radial-gradient(circle, rgba(255,90,90,0.55) 0%, transparent 65%);}
+  .flash-layer.on{animation:flashPulse .55s ease-out;}
+  @keyframes flashPulse{
+    0%{opacity:0;}
+    15%{opacity:1;}
+    100%{opacity:0;}
+  }
+
+  @keyframes shakeCore{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-6px) rotate(-1deg);}
+    40%{transform:translateX(5px) rotate(1deg);}
+    60%{transform:translateX(-4px);}
+    80%{transform:translateX(3px);}
+  }
+  .core-wrap.shaking{animation:shakeCore .5s ease;}
+
+  #synthBtn{
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    z-index:5;
+    padding:14px 22px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:var(--panel-2);
+    color:var(--text-dim);
+    font-family:'Orbitron',sans-serif;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.06em;
+    cursor:not-allowed;
+    transition:all .2s ease;
+    white-space:nowrap;
+  }
+  #synthBtn.ready{
+    cursor:pointer;
+    color:#0a0d18;
+    background:linear-gradient(120deg,var(--success-b),var(--success-a));
+    border-color:transparent;
+    box-shadow:0 0 24px -4px var(--success-a);
+  }
+  #synthBtn.ready:hover{transform:translate(-50%,-50%) scale(1.05);}
+  #synthBtn:disabled{opacity:0.7;}
+
+  /* ---------- Result ---------- */
+  .result{
+    max-width:520px;
+    margin:0 auto;
+    min-height:150px;
+    border-radius:18px;
+    border:1px solid var(--border);
+    background:var(--panel);
+    padding:28px 24px;
+    text-align:center;
+    opacity:0;
+    transform:translateY(10px) scale(0.98);
+    transition:opacity .35s ease, transform .35s ease, border-color .35s ease, box-shadow .35s ease;
+    pointer-events:none;
+  }
+  .result.show{
+    opacity:1;
+    transform:translateY(0) scale(1);
+    pointer-events:auto;
+  }
+  .result.ok{
+    border-color:rgba(124,77,255,0.5);
+    box-shadow:0 0 40px -12px var(--success-a);
+  }
+  .result.fail{
+    border-color:rgba(255,90,90,0.4);
+    box-shadow:0 0 30px -14px var(--fail-a);
+  }
+  .result .r-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .result.ok .r-tag{color:var(--success-b);}
+  .result.fail .r-tag{color:var(--fail-a);}
+  .result .r-formula{
+    font-family:'Orbitron',sans-serif;
+    font-weight:800;
+    font-size:clamp(30px,6vw,44px);
+    margin:0 0 8px;
+  }
+  .result.ok .r-formula{
+    background:linear-gradient(120deg,var(--success-b),var(--success-a));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .result.fail .r-formula{color:var(--text-dim);}
+  .result .r-name{font-size:16px;color:var(--text);margin:0 0 12px;font-weight:600;}
+  .result .r-use{font-size:13.5px;color:var(--text-dim);line-height:1.6;margin:0 0 14px;}
+  .result .r-eq{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--text-faint);
+    border-top:1px solid var(--border);
+    padding-top:12px;
+    margin:0;
+  }
+
+  /* ---------- Footer ---------- */
+  .controls{
+    display:flex;
+    justify-content:center;
+    margin:22px 0 8px;
+  }
+  #resetBtn{
+    background:transparent;
+    border:1px solid var(--border);
+    color:var(--text-dim);
+    padding:9px 18px;
+    border-radius:999px;
+    font-size:13px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  #resetBtn:hover{border-color:var(--text-dim);color:var(--text);}
+
+  .stat-line{
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    color:var(--text-faint);
+    margin-top:6px;
+  }
+  .stat-line b{color:var(--text-dim);}
+
+  footer{
+    text-align:center;
+    margin-top:50px;
+    color:var(--text-faint);
+    font-size:11.5px;
+    line-height:1.8;
+  }
+
+  @media (max-width:560px){
+    .reactor{gap:14px;}
+    .slot{width:96px;height:96px;}
+    .slot .slot-sym{font-size:24px;}
+    .core-wrap{width:190px;height:190px;}
+  }
+</style>
+</head>
+<body>
+<div id="__introOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(8,12,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:26px 26px 24px;box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:85vh;overflow-y:auto;box-sizing:border-box;">
+    <div style="display:inline-block;font-size:12px;font-weight:800;color:#d97757;letter-spacing:.04em;background:#d977571a;padding:3px 10px;border-radius:20px;margin-bottom:10px;">화학</div>
+    <h2 style="margin:0 0 14px;font-size:21px;color:#0f172a;line-height:1.35;">원소 합성로 · Element Synthesizer</h2>
+    <div style="font-size:14px;line-height:1.85;color:#334155;">
+      <ul style="margin:0;padding-left:20px;">
+      <li>두 원소를 결합시켜 <b>안정된 화합물</b>이 만들어지는지 확인하는 시뮬레이션입니다.</li>
+      <li>주기율표에서 <b>원소를 두 번 클릭</b>하여 원소 A, 원소 B 슬롯을 채우세요. (같은 원소를 두 번 고르면 이원자 분자가 됩니다)</li>
+      <li>두 슬롯이 채워지면 <b>"합성"</b> 버튼이 활성화됩니다. 버튼을 눌러 반응 결과를 확인하세요.</li>
+      <li>안정된 조합이면 화합물의 이름·화학식·용도가 표시되고, 그렇지 않으면 반응이 무산됩니다.</li>
+      <li>원자번호 1(H)~20(Ca) 원소를 조합한 다양한 경우를 탐구해볼 수 있습니다.</li>
+    </ul>
+    </div>
+    <button id="__introStartBtn" style="margin-top:22px;width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">시작하기</button>
+  </div>
+</div>
+<a href="index.html" style="position:fixed;top:14px;left:14px;z-index:99998;background:rgba(15,23,42,.85);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-family:'Malgun Gothic',sans-serif;font-size:13px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.25);">← 목록으로</a>
+<button id="__helpBtn" title="사용 방법 다시 보기" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#fff;border:none;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);">?</button>
+<script>
+(function(){
+  var ov = document.getElementById('__introOverlay');
+  var startBtn = document.getElementById('__introStartBtn');
+  var helpBtn = document.getElementById('__helpBtn');
+  if(startBtn) startBtn.onclick = function(){ ov.style.display = 'none'; };
+  if(helpBtn) helpBtn.onclick = function(){ ov.style.display = 'flex'; };
+})();
+</script>
+
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">H → Ca · 210가지 조합</p>
+    <h1>원소 합성로</h1>
+    <p class="sub">두 원소를 골라 코어에 충돌시키세요. 안정된 조합이면 화합물이 태어나고, 그렇지 않으면 반응이 무산됩니다.</p>
+  </header>
+
+  <section class="grid-section">
+    <p class="grid-caption">원소를 <b>두 번</b> 클릭하세요 · 같은 원소를 두 번 고르면 이원자 분자가 됩니다</p>
+    <div class="periodic-scroll">
+      <div class="periodic-grid" id="grid"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--alkali)"></i>알칼리 금속</span>
+      <span><i style="background:var(--alkaline)"></i>알칼리 토금속</span>
+      <span><i style="background:var(--metalloid)"></i>준금속</span>
+      <span><i style="background:var(--nonmetal)"></i>비금속</span>
+      <span><i style="background:var(--halogen)"></i>할로젠</span>
+      <span><i style="background:var(--noble)"></i>비활성 기체</span>
+    </div>
+  </section>
+
+  <section class="reactor">
+    <div class="slot" id="slotA">
+      <span class="slot-label">원소 A</span>
+      <span class="slot-sym">?</span>
+      <span class="slot-name">미선택</span>
+    </div>
+
+    <div class="core-wrap" id="coreWrap">
+      <div class="core-ring"></div>
+      <canvas id="canvas"></canvas>
+      <div class="flash-layer success" id="flashSuccess"></div>
+      <div class="flash-layer fail" id="flashFail"></div>
+      <button id="synthBtn" disabled>원소를 선택하세요</button>
+    </div>
+
+    <div class="slot" id="slotB">
+      <span class="slot-label">원소 B</span>
+      <span class="slot-sym">?</span>
+      <span class="slot-name">미선택</span>
+    </div>
+  </section>
+
+  <section class="result" id="result">
+    <p class="r-tag" id="rTag">RESULT</p>
+    <p class="r-formula" id="rFormula">—</p>
+    <p class="r-name" id="rName"></p>
+    <p class="r-use" id="rUse"></p>
+    <p class="r-eq" id="rEq"></p>
+  </section>
+
+  <div class="controls">
+    <button id="resetBtn">다시 선택</button>
+  </div>
+  <p class="stat-line">시도 <b id="statTry">0</b>회 · 합성 성공 <b id="statOk">0</b>회</p>
+
+  <footer>
+    원자번호 1(H)~20(Ca) 원소를 중복 포함하여 두 개 조합한 210가지 경우를 다룹니다.<br>
+    일부 조합은 교육 목적상 대표적인 화합물 하나만 표시했습니다.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ 1. 원소 데이터 ============ */
+  var ELEMENTS = [
+    {s:'H', n:1,  name:'수소',    cat:'nonmetal',  col:1,  row:1},
+    {s:'He',n:2,  name:'헬륨',    cat:'noble',     col:18, row:1},
+    {s:'Li',n:3,  name:'리튬',    cat:'alkali',    col:1,  row:2},
+    {s:'Be',n:4,  name:'베릴륨',  cat:'alkaline',  col:2,  row:2},
+    {s:'B', n:5,  name:'붕소',    cat:'metalloid', col:13, row:2},
+    {s:'C', n:6,  name:'탄소',    cat:'nonmetal',  col:14, row:2},
+    {s:'N', n:7,  name:'질소',    cat:'nonmetal',  col:15, row:2},
+    {s:'O', n:8,  name:'산소',    cat:'nonmetal',  col:16, row:2},
+    {s:'F', n:9,  name:'플루오린',cat:'halogen',   col:17, row:2},
+    {s:'Ne',n:10, name:'네온',    cat:'noble',     col:18, row:2},
+    {s:'Na',n:11, name:'나트륨',  cat:'alkali',    col:1,  row:3},
+    {s:'Mg',n:12, name:'마그네슘',cat:'alkaline',  col:2,  row:3},
+    {s:'Al',n:13, name:'알루미늄',cat:'metalloid', col:13, row:3},
+    {s:'Si',n:14, name:'규소',    cat:'metalloid', col:14, row:3},
+    {s:'P', n:15, name:'인',      cat:'nonmetal',  col:15, row:3},
+    {s:'S', n:16, name:'황',      cat:'nonmetal',  col:16, row:3},
+    {s:'Cl',n:17, name:'염소',    cat:'halogen',   col:17, row:3},
+    {s:'Ar',n:18, name:'아르곤',  cat:'noble',     col:18, row:3},
+    {s:'K', n:19, name:'칼륨',    cat:'alkali',    col:1,  row:4},
+    {s:'Ca',n:20, name:'칼슘',    cat:'alkaline',  col:2,  row:4}
+  ];
+
+  var CAT_COLOR = {
+    alkali:'var(--alkali)',
+    alkaline:'var(--alkaline)',
+    metalloid:'var(--metalloid)',
+    nonmetal:'var(--nonmetal)',
+    halogen:'var(--halogen)',
+    noble:'var(--noble)'
+  };
+  var CAT_HEX = {
+    alkali:'#ffb74a',
+    alkaline:'#b6e24a',
+    metalloid:'#c58bff',
+    nonmetal:'#33d6ff',
+    halogen:'#4cffb0',
+    noble:'#6c7396'
+  };
+
+  var elByS = {};
+  ELEMENTS.forEach(function(e){ elByS[e.s] = e; });
+
+  /* ============ 2. 화합물 데이터 (210가지 조합) ============ */
+  var NOBLE     = "비활성 기체는 다른 원자와 전자를 주고받지 않습니다.";
+  var ALLOY     = "두 금속은 화합물이 아니라 합금(고용체)을 이룹니다.";
+  var UNSTABLE  = "같은 금속 원자끼리는 안정적인 결합을 만들지 못합니다.";
+  var NOBOND    = "전자배치 특성상 안정적인 화학결합이 형성되지 않습니다.";
+  var EXOTIC    = "결합이 극도로 불안정해 사실상 존재하지 않습니다.";
+  var ELEMENTAL = "홑원소 고체(예: 다이아몬드·흑연)로 존재해 단순 분자를 만들지 않습니다.";
+
+  var COMPOUNDS = {
+    "H-H":{ok:true,f:"H₂",n:"수소",u:"우주에서 가장 풍부한 원소이자 미래 연료"},
+    "H-He":{ok:false,r:NOBLE},
+    "H-Li":{ok:true,f:"LiH",n:"수소화리튬"},
+    "H-Be":{ok:true,f:"BeH₂",n:"수소화베릴륨"},
+    "H-B":{ok:true,f:"B₂H₆",n:"다이보레인"},
+    "H-C":{ok:true,f:"CH₄",n:"메테인",u:"천연가스의 주성분"},
+    "H-N":{ok:true,f:"NH₃",n:"암모니아",u:"비료·세제의 원료"},
+    "H-O":{ok:true,f:"H₂O",n:"물",u:"모든 생명의 근원"},
+    "H-F":{ok:true,f:"HF",n:"플루오린화수소",u:"유리를 녹이는 강한 부식성 산"},
+    "H-Ne":{ok:false,r:NOBLE},
+    "H-Na":{ok:true,f:"NaH",n:"수소화나트륨"},
+    "H-Mg":{ok:true,f:"MgH₂",n:"수소화마그네슘"},
+    "H-Al":{ok:true,f:"AlH₃",n:"수소화알루미늄"},
+    "H-Si":{ok:true,f:"SiH₄",n:"실레인",u:"반도체 박막 공정용 가스"},
+    "H-P":{ok:true,f:"PH₃",n:"포스핀",u:"맹독성 기체"},
+    "H-S":{ok:true,f:"H₂S",n:"황화수소",u:"온천 특유의 계란 썩는 냄새"},
+    "H-Cl":{ok:true,f:"HCl",n:"염화수소",u:"위산의 주성분"},
+    "H-Ar":{ok:false,r:NOBLE},
+    "H-K":{ok:true,f:"KH",n:"수소화칼륨"},
+    "H-Ca":{ok:true,f:"CaH₂",n:"수소화칼슘",u:"건조제로 사용"},
+
+    "He-He":{ok:false,r:NOBLE},
+    "He-Li":{ok:false,r:NOBLE},
+    "He-Be":{ok:false,r:NOBLE},
+    "He-B":{ok:false,r:NOBLE},
+    "He-C":{ok:false,r:NOBLE},
+    "He-N":{ok:false,r:NOBLE},
+    "He-O":{ok:false,r:NOBLE},
+    "He-F":{ok:false,r:NOBLE},
+    "He-Ne":{ok:false,r:NOBLE},
+    "He-Na":{ok:false,r:NOBLE},
+    "He-Mg":{ok:false,r:NOBLE},
+    "He-Al":{ok:false,r:NOBLE},
+    "He-Si":{ok:false,r:NOBLE},
+    "He-P":{ok:false,r:NOBLE},
+    "He-S":{ok:false,r:NOBLE},
+    "He-Cl":{ok:false,r:NOBLE},
+    "He-Ar":{ok:false,r:NOBLE},
+    "He-K":{ok:false,r:NOBLE},
+    "He-Ca":{ok:false,r:NOBLE},
+
+    "Li-Li":{ok:true,f:"Li₂",n:"이리튬",u:"기체 상태에서만 존재하는 분자"},
+    "Li-Be":{ok:false,r:NOBOND},
+    "Li-B":{ok:false,r:NOBOND},
+    "Li-C":{ok:true,f:"Li₂C₂",n:"탄화리튬"},
+    "Li-N":{ok:true,f:"Li₃N",n:"질화리튬"},
+    "Li-O":{ok:true,f:"Li₂O",n:"산화리튬"},
+    "Li-F":{ok:true,f:"LiF",n:"플루오린화리튬",u:"광학 렌즈·결정 재료"},
+    "Li-Ne":{ok:false,r:NOBLE},
+    "Li-Na":{ok:false,r:ALLOY},
+    "Li-Mg":{ok:false,r:ALLOY},
+    "Li-Al":{ok:false,r:ALLOY},
+    "Li-Si":{ok:true,f:"Li₂₂Si₅",n:"규화리튬",u:"리튬이온 배터리 음극재"},
+    "Li-P":{ok:true,f:"Li₃P",n:"인화리튬"},
+    "Li-S":{ok:true,f:"Li₂S",n:"황화리튬"},
+    "Li-Cl":{ok:true,f:"LiCl",n:"염화리튬",u:"습기를 빨아들이는 제습제"},
+    "Li-Ar":{ok:false,r:NOBLE},
+    "Li-K":{ok:false,r:ALLOY},
+    "Li-Ca":{ok:false,r:ALLOY},
+
+    "Be-Be":{ok:false,r:UNSTABLE},
+    "Be-B":{ok:false,r:NOBOND},
+    "Be-C":{ok:true,f:"Be₂C",n:"탄화베릴륨"},
+    "Be-N":{ok:true,f:"Be₃N₂",n:"질화베릴륨"},
+    "Be-O":{ok:true,f:"BeO",n:"산화베릴륨",u:"열전도율이 뛰어난 세라믹"},
+    "Be-F":{ok:true,f:"BeF₂",n:"플루오린화베릴륨"},
+    "Be-Ne":{ok:false,r:NOBLE},
+    "Be-Na":{ok:false,r:NOBOND},
+    "Be-Mg":{ok:false,r:ALLOY},
+    "Be-Al":{ok:false,r:ALLOY},
+    "Be-Si":{ok:true,f:"Be₂Si",n:"규화베릴륨"},
+    "Be-P":{ok:true,f:"Be₃P₂",n:"인화베릴륨"},
+    "Be-S":{ok:true,f:"BeS",n:"황화베릴륨"},
+    "Be-Cl":{ok:true,f:"BeCl₂",n:"염화베릴륨"},
+    "Be-Ar":{ok:false,r:NOBLE},
+    "Be-K":{ok:false,r:NOBOND},
+    "Be-Ca":{ok:false,r:ALLOY},
+
+    "B-B":{ok:false,r:ELEMENTAL},
+    "B-C":{ok:true,f:"B₄C",n:"탄화붕소",u:"다이아몬드 다음으로 단단한 물질"},
+    "B-N":{ok:true,f:"BN",n:"질화붕소",u:"백색 흑연이라 불리는 절연체"},
+    "B-O":{ok:true,f:"B₂O₃",n:"산화붕소",u:"내열유리(파이렉스)의 원료"},
+    "B-F":{ok:true,f:"BF₃",n:"삼플루오린화붕소"},
+    "B-Ne":{ok:false,r:NOBLE},
+    "B-Na":{ok:false,r:NOBOND},
+    "B-Mg":{ok:true,f:"MgB₂",n:"이붕화마그네슘",u:"초전도 현상을 보이는 물질"},
+    "B-Al":{ok:true,f:"AlB₂",n:"이붕화알루미늄"},
+    "B-Si":{ok:true,f:"SiB₆",n:"규화붕소"},
+    "B-P":{ok:true,f:"BP",n:"인화붕소"},
+    "B-S":{ok:true,f:"B₂S₃",n:"황화붕소"},
+    "B-Cl":{ok:true,f:"BCl₃",n:"삼염화붕소"},
+    "B-Ar":{ok:false,r:NOBLE},
+    "B-K":{ok:false,r:NOBOND},
+    "B-Ca":{ok:true,f:"CaB₆",n:"육붕화칼슘"},
+
+    "C-C":{ok:false,r:ELEMENTAL},
+    "C-N":{ok:true,f:"(CN)₂",n:"사이아노젠",u:"맹독성 기체"},
+    "C-O":{ok:true,f:"CO₂",n:"이산화탄소",u:"탄산음료의 톡 쏘는 맛, 온실가스"},
+    "C-F":{ok:true,f:"CF₄",n:"사플루오린화탄소"},
+    "C-Ne":{ok:false,r:NOBLE},
+    "C-Na":{ok:true,f:"Na₂C₂",n:"탄화나트륨"},
+    "C-Mg":{ok:true,f:"MgC₂",n:"탄화마그네슘"},
+    "C-Al":{ok:true,f:"Al₄C₃",n:"탄화알루미늄"},
+    "C-Si":{ok:true,f:"SiC",n:"탄화규소",u:"사포·연마재로 사용"},
+    "C-P":{ok:false,r:NOBOND},
+    "C-S":{ok:true,f:"CS₂",n:"이황화탄소",u:"산업용 용제"},
+    "C-Cl":{ok:true,f:"CCl₄",n:"사염화탄소",u:"과거 드라이클리닝 용제"},
+    "C-Ar":{ok:false,r:NOBLE},
+    "C-K":{ok:true,f:"K₂C₂",n:"탄화칼륨"},
+    "C-Ca":{ok:true,f:"CaC₂",n:"탄화칼슘",u:"과거 카바이드 램프의 연료"},
+
+    "N-N":{ok:true,f:"N₂",n:"질소",u:"공기의 78%를 차지"},
+    "N-O":{ok:true,f:"NO₂",n:"이산화질소",u:"자동차 배기가스, 대기오염 물질"},
+    "N-F":{ok:true,f:"NF₃",n:"삼플루오린화질소",u:"반도체 세정용 가스"},
+    "N-Ne":{ok:false,r:NOBLE},
+    "N-Na":{ok:true,f:"Na₃N",n:"질화나트륨"},
+    "N-Mg":{ok:true,f:"Mg₃N₂",n:"질화마그네슘"},
+    "N-Al":{ok:true,f:"AlN",n:"질화알루미늄",u:"전자부품용 방열 세라믹"},
+    "N-Si":{ok:true,f:"Si₃N₄",n:"질화규소",u:"베어링·엔진 부품용 세라믹"},
+    "N-P":{ok:false,r:NOBOND},
+    "N-S":{ok:true,f:"N₄S₄",n:"사질화사황",u:"충격에 예민한 폭발성 고체"},
+    "N-Cl":{ok:true,f:"NCl₃",n:"삼염화질소",u:"불안정한 폭발성 액체"},
+    "N-Ar":{ok:false,r:NOBLE},
+    "N-K":{ok:true,f:"K₃N",n:"질화칼륨"},
+    "N-Ca":{ok:true,f:"Ca₃N₂",n:"질화칼슘"},
+
+    "O-O":{ok:true,f:"O₂",n:"산소",u:"호흡에 필수적인 기체"},
+    "O-F":{ok:true,f:"OF₂",n:"이플루오린화산소"},
+    "O-Ne":{ok:false,r:NOBLE},
+    "O-Na":{ok:true,f:"Na₂O",n:"산화나트륨"},
+    "O-Mg":{ok:true,f:"MgO",n:"산화마그네슘",u:"제산제, 내화벽돌"},
+    "O-Al":{ok:true,f:"Al₂O₃",n:"산화알루미늄",u:"루비·사파이어의 주성분"},
+    "O-Si":{ok:true,f:"SiO₂",n:"이산화규소",u:"모래·유리의 주성분"},
+    "O-P":{ok:true,f:"P₂O₅",n:"오산화인",u:"강력한 건조제"},
+    "O-S":{ok:true,f:"SO₂",n:"이산화황",u:"와인 방부제, 화산 가스"},
+    "O-Cl":{ok:true,f:"Cl₂O",n:"산화이염소"},
+    "O-Ar":{ok:false,r:NOBLE},
+    "O-K":{ok:true,f:"K₂O",n:"산화칼륨"},
+    "O-Ca":{ok:true,f:"CaO",n:"산화칼슘(생석회)",u:"시멘트의 핵심 원료"},
+
+    "F-F":{ok:true,f:"F₂",n:"플루오린",u:"반응성이 가장 강한 원소"},
+    "F-Ne":{ok:false,r:NOBLE},
+    "F-Na":{ok:true,f:"NaF",n:"플루오린화나트륨",u:"치약 속 충치 예방 성분"},
+    "F-Mg":{ok:true,f:"MgF₂",n:"플루오린화마그네슘",u:"카메라 렌즈 코팅재"},
+    "F-Al":{ok:true,f:"AlF₃",n:"플루오린화알루미늄"},
+    "F-Si":{ok:true,f:"SiF₄",n:"사플루오린화규소"},
+    "F-P":{ok:true,f:"PF₃",n:"삼플루오린화인",u:"반응성 강한 유독가스"},
+    "F-S":{ok:true,f:"SF₆",n:"육플루오린화황",u:"변압기 등에 쓰이는 절연 가스"},
+    "F-Cl":{ok:true,f:"ClF₃",n:"삼플루오린화염소",u:"로켓 산화제로도 쓰이는 초강력 반응성 물질"},
+    "F-Ar":{ok:false,r:EXOTIC},
+    "F-K":{ok:true,f:"KF",n:"플루오린화칼륨"},
+    "F-Ca":{ok:true,f:"CaF₂",n:"플루오린화칼슘(형석)",u:"불소 치약의 원료 광물"},
+
+    "Ne-Ne":{ok:false,r:NOBLE},
+    "Ne-Na":{ok:false,r:NOBLE},
+    "Ne-Mg":{ok:false,r:NOBLE},
+    "Ne-Al":{ok:false,r:NOBLE},
+    "Ne-Si":{ok:false,r:NOBLE},
+    "Ne-P":{ok:false,r:NOBLE},
+    "Ne-S":{ok:false,r:NOBLE},
+    "Ne-Cl":{ok:false,r:NOBLE},
+    "Ne-Ar":{ok:false,r:NOBLE},
+    "Ne-K":{ok:false,r:NOBLE},
+    "Ne-Ca":{ok:false,r:NOBLE},
+
+    "Na-Na":{ok:true,f:"Na₂",n:"이나트륨",u:"기체 상태에서만 존재"},
+    "Na-Mg":{ok:false,r:ALLOY},
+    "Na-Al":{ok:false,r:ALLOY},
+    "Na-Si":{ok:true,f:"NaSi",n:"규화나트륨"},
+    "Na-P":{ok:true,f:"Na₃P",n:"인화나트륨"},
+    "Na-S":{ok:true,f:"Na₂S",n:"황화나트륨"},
+    "Na-Cl":{ok:true,f:"NaCl",n:"염화나트륨",u:"우리가 매일 먹는 소금"},
+    "Na-Ar":{ok:false,r:NOBLE},
+    "Na-K":{ok:false,r:ALLOY},
+    "Na-Ca":{ok:false,r:ALLOY},
+
+    "Mg-Mg":{ok:false,r:UNSTABLE},
+    "Mg-Al":{ok:false,r:ALLOY},
+    "Mg-Si":{ok:true,f:"Mg₂Si",n:"규화마그네슘"},
+    "Mg-P":{ok:true,f:"Mg₃P₂",n:"인화마그네슘"},
+    "Mg-S":{ok:true,f:"MgS",n:"황화마그네슘"},
+    "Mg-Cl":{ok:true,f:"MgCl₂",n:"염화마그네슘",u:"두부를 굳히는 간수"},
+    "Mg-Ar":{ok:false,r:NOBLE},
+    "Mg-K":{ok:false,r:ALLOY},
+    "Mg-Ca":{ok:false,r:ALLOY},
+
+    "Al-Al":{ok:false,r:UNSTABLE},
+    "Al-Si":{ok:false,r:ALLOY},
+    "Al-P":{ok:true,f:"AlP",n:"인화알루미늄",u:"살충·훈증제"},
+    "Al-S":{ok:true,f:"Al₂S₃",n:"황화알루미늄"},
+    "Al-Cl":{ok:true,f:"AlCl₃",n:"염화알루미늄",u:"땀 억제 제한제 성분"},
+    "Al-Ar":{ok:false,r:NOBLE},
+    "Al-K":{ok:false,r:ALLOY},
+    "Al-Ca":{ok:false,r:ALLOY},
+
+    "Si-Si":{ok:false,r:ELEMENTAL},
+    "Si-P":{ok:false,r:NOBOND},
+    "Si-S":{ok:true,f:"SiS₂",n:"이황화규소"},
+    "Si-Cl":{ok:true,f:"SiCl₄",n:"사염화규소",u:"반도체 공정 원료"},
+    "Si-Ar":{ok:false,r:NOBLE},
+    "Si-K":{ok:true,f:"K₄Si₄",n:"규화칼륨"},
+    "Si-Ca":{ok:true,f:"CaSi₂",n:"규화칼슘"},
+
+    "P-P":{ok:true,f:"P₄",n:"백린",u:"공기 중 자연발화하는 맹독 물질"},
+    "P-S":{ok:true,f:"P₄S₃",n:"삼황화사인",u:"성냥 머리의 원료"},
+    "P-Cl":{ok:true,f:"PCl₃",n:"삼염화인"},
+    "P-Ar":{ok:false,r:NOBLE},
+    "P-K":{ok:true,f:"K₃P",n:"인화칼륨"},
+    "P-Ca":{ok:true,f:"Ca₃P₂",n:"인화칼슘"},
+
+    "S-S":{ok:true,f:"S₈",n:"황",u:"화산 지대에서 흔히 보이는 노란 고체"},
+    "S-Cl":{ok:true,f:"S₂Cl₂",n:"이염화이황"},
+    "S-Ar":{ok:false,r:NOBLE},
+    "S-K":{ok:true,f:"K₂S",n:"황화칼륨"},
+    "S-Ca":{ok:true,f:"CaS",n:"황화칼슘"},
+
+    "Cl-Cl":{ok:true,f:"Cl₂",n:"염소",u:"수돗물 소독에 사용"},
+    "Cl-Ar":{ok:false,r:NOBLE},
+    "Cl-K":{ok:true,f:"KCl",n:"염화칼륨",u:"저나트륨 소금 대체재"},
+    "Cl-Ca":{ok:true,f:"CaCl₂",n:"염화칼슘",u:"겨울철 제설제"},
+
+    "Ar-Ar":{ok:false,r:NOBLE},
+    "Ar-K":{ok:false,r:NOBLE},
+    "Ar-Ca":{ok:false,r:NOBLE},
+
+    "K-K":{ok:true,f:"K₂",n:"이칼륨",u:"기체 상태에서만 존재"},
+    "K-Ca":{ok:false,r:ALLOY},
+
+    "Ca-Ca":{ok:false,r:UNSTABLE}
+  };
+
+  var ORDER_IDX = {};
+  ELEMENTS.forEach(function(e,i){ ORDER_IDX[e.s]=i; });
+
+  function getCompound(sA, sB){
+    var lo = ORDER_IDX[sA] <= ORDER_IDX[sB] ? sA : sB;
+    var hi = ORDER_IDX[sA] <= ORDER_IDX[sB] ? sB : sA;
+    var key = lo + "-" + hi;
+    return COMPOUNDS[key] || {ok:false, r:NOBOND};
+  }
+
+  /* ============ 3. 상태 ============ */
+  var state = { a:null, b:null };
+  var stats = { tries:0, ok:0 };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ============ 4. 그리드 렌더링 ============ */
+  var gridEl = document.getElementById('grid');
+
+  ELEMENTS.forEach(function(el){
+    var btn = document.createElement('button');
+    btn.className = 'tile';
+    btn.type = 'button';
+    btn.dataset.sym = el.s;
+    btn.style.setProperty('--row', el.row);
+    btn.style.setProperty('--col', el.col);
+    btn.style.setProperty('--cat-color', CAT_COLOR[el.cat]);
+    btn.setAttribute('aria-label', el.name + ' (' + el.s + ')');
+    btn.innerHTML =
+      '<span class="num">' + el.n + '</span>' +
+      '<span class="sym">' + el.s + '</span>' +
+      '<span class="kname">' + el.name + '</span>' +
+      '<span class="badge"></span>';
+    btn.addEventListener('click', function(){ selectElement(el.s); });
+    gridEl.appendChild(btn);
+  });
+
+  /* ============ 5. 선택 로직 ============ */
+  var slotA = document.getElementById('slotA');
+  var slotB = document.getElementById('slotB');
+  var synthBtn = document.getElementById('synthBtn');
+  var resultEl = document.getElementById('result');
+
+  function selectElement(sym){
+    if (state.a && state.b) {
+      state.a = sym;
+      state.b = null;
+    } else if (!state.a) {
+      state.a = sym;
+    } else {
+      state.b = sym;
+    }
+    hideResult();
+    updateUI();
+  }
+
+  function updateSlot(slotEl, sym){
+    var symEl = slotEl.querySelector('.slot-sym');
+    var nameEl = slotEl.querySelector('.slot-name');
+    if (sym) {
+      var el = elByS[sym];
+      slotEl.classList.add('filled');
+      slotEl.style.setProperty('--slot-color', CAT_HEX[el.cat]);
+      symEl.textContent = el.s;
+      nameEl.textContent = el.name;
+    } else {
+      slotEl.classList.remove('filled');
+      slotEl.style.removeProperty('--slot-color');
+      symEl.textContent = '?';
+      nameEl.textContent = '미선택';
+    }
+  }
+
+  function updateUI(){
+    var tiles = gridEl.querySelectorAll('.tile');
+    tiles.forEach(function(t){ t.classList.remove('sel-a','sel-b'); });
+
+    if (state.a) {
+      var ta = gridEl.querySelector('.tile[data-sym="' + state.a + '"]');
+      if (ta) ta.classList.add('sel-a');
+    }
+    if (state.b) {
+      var tb = gridEl.querySelector('.tile[data-sym="' + state.b + '"]');
+      if (tb) tb.classList.add('sel-b');
+    }
+
+    updateSlot(slotA, state.a);
+    updateSlot(slotB, state.b);
+
+    if (state.a && state.b) {
+      synthBtn.disabled = false;
+      synthBtn.classList.add('ready');
+      synthBtn.textContent = '⚡ 합성 시작';
+    } else {
+      synthBtn.disabled = true;
+      synthBtn.classList.remove('ready');
+      synthBtn.textContent = state.a ? '원소 B를 선택하세요' : '원소를 선택하세요';
+    }
+  }
+
+  function resetAll(){
+    state.a = null;
+    state.b = null;
+    hideResult();
+    updateUI();
+    engine.clearAll();
+    coreWrap.classList.remove('shaking');
+  }
+
+  function hideResult(){
+    resultEl.classList.remove('show','ok','fail');
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+  /* ============ 6. 캔버스 파티클 엔진 ============ */
+  var coreWrap = document.getElementById('coreWrap');
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d');
+  var flashSuccess = document.getElementById('flashSuccess');
+  var flashFail = document.getElementById('flashFail');
+
+  var coreW = 230, coreH = 230;
+
+  function resizeCanvas(){
+    var rect = coreWrap.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    coreW = rect.width;
+    coreH = rect.height;
+    canvas.width = Math.round(coreW * dpr);
+    canvas.height = Math.round(coreH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function rand(min, max){ return min + Math.random() * (max - min); }
+  function easeInOutCubic(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
+  function hexToRgba(hex, a){
+    var r = parseInt(hex.slice(1,3),16);
+    var g = parseInt(hex.slice(3,5),16);
+    var b = parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  var SUCCESS_HEX = ['#7c4dff', '#22e6ff', '#ffffff'];
+  var FAIL_HEX = ['#ff5a5a', '#6c7396', '#ffb259'];
+
+  var orbs = [];
+  var particles = [];
+  var rings = [];
+
+  var engine = {
+    clearAll:function(){
+      orbs = []; particles = []; rings = [];
+    }
+  };
+
+  function spawnOrbs(colorA, colorB, labelA, labelB, onArrive){
+    var cx = coreW/2, cy = coreH/2;
+    var now = performance.now();
+    var duration = reduceMotion ? 1 : 620;
+    orbs.push({
+      x:0,y:0,
+      fromX: coreW*0.14, fromY: coreH*0.5,
+      toX: cx, toY: cy,
+      arc: -1,
+      color: colorA, label: labelA,
+      start: now, duration: duration, arrived:false
+    });
+    orbs.push({
+      x:0,y:0,
+      fromX: coreW*0.86, fromY: coreH*0.5,
+      toX: cx, toY: cy,
+      arc: 1,
+      color: colorB, label: labelB,
+      start: now, duration: duration, arrived:false
+    });
+    engine._arriveCount = 0;
+    engine._onArrive = onArrive;
+  }
+
+  function spawnBurst(x, y, palette, count, speedMin, speedMax, sizeMin, sizeMax, lifeMin, lifeMax){
+    for (var i=0;i<count;i++){
+      var angle = Math.random()*Math.PI*2;
+      var speed = rand(speedMin, speedMax);
+      particles.push({
+        x:x, y:y,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+        size:rand(sizeMin,sizeMax),
+        life:0,
+        maxLife:rand(lifeMin,lifeMax),
+        color: palette[Math.floor(Math.random()*palette.length)],
+        friction:0.95
+      });
+    }
+  }
+
+  function spawnRing(x, y, color, maxRadius, life){
+    rings.push({x:x,y:y,r:4,maxRadius:maxRadius,life:0,maxLife:life,color:color});
+  }
+
+  var lastTime = performance.now();
+  function loop(now){
+    var dt = Math.min(now - lastTime, 40);
+    lastTime = now;
+
+    ctx.clearRect(0,0,coreW,coreH);
+
+    // orbs
+    for (var i=orbs.length-1;i>=0;i--){
+      var o = orbs[i];
+      var t = Math.min((now - o.start)/o.duration, 1);
+      var e = easeInOutCubic(t);
+      var midX = (o.fromX + o.toX)/2;
+      var midY = (o.fromY + o.toY)/2 + o.arc*26*Math.sin(Math.PI*t);
+      // quadratic-ish bezier via simple lerp + arc offset
+      o.x = (1-e)*(1-e)*o.fromX + 2*(1-e)*e*midX + e*e*o.toX;
+      o.y = (1-e)*(1-e)*o.fromY + 2*(1-e)*e*midY + e*e*o.toY;
+
+      if (!o.arrived && Math.random() < 0.6){
+        particles.push({
+          x:o.x, y:o.y,
+          vx:rand(-0.3,0.3), vy:rand(-0.3,0.3),
+          size:rand(2,4), life:0, maxLife:rand(200,340),
+          color:o.color, friction:0.94
+        });
+      }
+
+      // draw orb glow
+      var grad = ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,20);
+      grad.addColorStop(0, hexToRgba(o.color,0.95));
+      grad.addColorStop(1, hexToRgba(o.color,0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(o.x,o.y,20,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0a0d18';
+      ctx.beginPath();
+      ctx.arc(o.x,o.y,13,0,Math.PI*2);
+      ctx.fillStyle = hexToRgba(o.color,1);
+      ctx.fill();
+
+      ctx.fillStyle = '#0a0d18';
+      ctx.font = '700 11px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(o.label, o.x, o.y+1);
+
+      if (t >= 1 && !o.arrived){
+        o.arrived = true;
+        engine._arriveCount++;
+        if (engine._arriveCount >= 2 && engine._onArrive){
+          var cb = engine._onArrive;
+          engine._onArrive = null;
+          cb();
+        }
+      }
+    }
+    orbs = orbs.filter(function(o){ return !o.arrived; });
+
+    // particles
+    for (var j=particles.length-1;j>=0;j--){
+      var p = particles[j];
+      p.life += dt;
+      p.x += p.vx * (dt/16);
+      p.y += p.vy * (dt/16);
+      p.vx *= p.friction;
+      p.vy *= p.friction;
+      var lifeRatio = 1 - (p.life/p.maxLife);
+      if (lifeRatio <= 0){ particles.splice(j,1); continue; }
+      ctx.globalAlpha = Math.max(lifeRatio,0);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.size*lifeRatio+0.4,0,Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // rings
+    for (var k=rings.length-1;k>=0;k--){
+      var rg = rings[k];
+      rg.life += dt;
+      var rt = Math.min(rg.life/rg.maxLife,1);
+      if (rt >= 1){ rings.splice(k,1); continue; }
+      var radius = 4 + rt*(rg.maxRadius-4);
+      ctx.globalAlpha = 1-rt;
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = 3*(1-rt)+0.5;
+      ctx.beginPath();
+      ctx.arc(rg.x,rg.y,radius,0,Math.PI*2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  /* ============ 7. 합성 시퀀스 ============ */
+  function triggerFlash(el){
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
+  }
+
+  function synthesize(){
+    if (!state.a || !state.b) return;
+    synthBtn.disabled = true;
+    hideResult();
+
+    var entry = getCompound(state.a, state.b);
+    var elA = elByS[state.a];
+    var elB = elByS[state.b];
+    var colorA = CAT_HEX[elA.cat];
+    var colorB = CAT_HEX[elB.cat];
+
+    stats.tries++;
+
+    if (reduceMotion){
+      finishSynthesis(entry, elA, elB);
+      return;
+    }
+
+    var cx = coreW/2, cy = coreH/2;
+    spawnOrbs(colorA, colorB, elA.s, elB.s, function(){
+      if (entry.ok){
+        spawnBurst(cx, cy, SUCCESS_HEX, 60, 1.5, 6.5, 2, 4.5, 550, 950);
+        spawnRing(cx, cy, 'rgba(124,77,255,0.9)', 105, 700);
+        spawnRing(cx, cy, 'rgba(34,230,255,0.7)', 80, 550);
+        triggerFlash(flashSuccess);
+      } else {
+        spawnBurst(cx, cy, FAIL_HEX, 20, 0.8, 3, 1.5, 3, 350, 550);
+        spawnRing(cx, cy, 'rgba(255,90,90,0.6)', 55, 450);
+        triggerFlash(flashFail);
+        coreWrap.classList.remove('shaking');
+        void coreWrap.offsetWidth;
+        coreWrap.classList.add('shaking');
+      }
+      setTimeout(function(){
+        finishSynthesis(entry, elA, elB);
+      }, entry.ok ? 480 : 320);
+    });
+  }
+
+  var rTag = document.getElementById('rTag');
+  var rFormula = document.getElementById('rFormula');
+  var rName = document.getElementById('rName');
+  var rUse = document.getElementById('rUse');
+  var rEq = document.getElementById('rEq');
+  var statTry = document.getElementById('statTry');
+  var statOk = document.getElementById('statOk');
+
+  function finishSynthesis(entry, elA, elB){
+    if (entry.ok) stats.ok++;
+    statTry.textContent = stats.tries;
+    statOk.textContent = stats.ok;
+
+    resultEl.classList.remove('ok','fail');
+
+    if (entry.ok){
+      resultEl.classList.add('ok');
+      rTag.textContent = '✅ 합성 성공';
+      rFormula.textContent = entry.f;
+      rName.textContent = entry.n;
+      rUse.textContent = entry.u || '두 원소가 결합해 만들어지는 화합물입니다.';
+      rEq.textContent = elA.s + ' + ' + elB.s + ' → ' + entry.f;
+    } else {
+      resultEl.classList.add('fail');
+      rTag.textContent = '⚠ 합성 불가';
+      rFormula.textContent = '✕';
+      rName.textContent = '반응이 일어나지 않았습니다';
+      rUse.textContent = entry.r;
+      rEq.textContent = elA.s + ' + ' + elB.s + ' → 반응 없음';
+    }
+
+    resultEl.classList.add('show');
+    synthBtn.disabled = false;
+  }
+
+  synthBtn.addEventListener('click', synthesize);
+
+  /* ============ 초기화 ============ */
+  updateUI();
+
+})();
+</script>
+</body>
+</html>

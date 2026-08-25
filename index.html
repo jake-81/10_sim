@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과학 시뮬레이션 프로젝트 갤러리 · 10반</title>
+<style>
+  :root{
+    --blue-900:#0a1e3d;
+    --cyan:#7dd3fc;
+    --cyan-dim:#4a90b8;
+    --white:#eaf4ff;
+    --physics:#5ec8f2;
+    --bio:#7ee0a8;
+    --chem:#f0a878;
+    --earth:#f5c257;
+    --amber:#f5b661;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, rgba(125,211,252,.06) 0px, rgba(125,211,252,.06) 1px, transparent 1px, transparent 40px),
+      repeating-linear-gradient(90deg, rgba(125,211,252,.06) 0px, rgba(125,211,252,.06) 1px, transparent 1px, transparent 40px),
+      linear-gradient(180deg, var(--blue-900) 0%, #081830 100%);
+    color:var(--white);
+    font-family:'Pretendard','Malgun Gothic','Segoe UI',Arial,sans-serif;
+    min-height:100vh;
+    padding:48px 24px 80px;
+  }
+
+  .titleblock{
+    max-width:1180px;
+    margin:0 auto 44px;
+    border:1px solid rgba(125,211,252,.35);
+    border-radius:4px;
+    padding:26px 30px;
+    position:relative;
+    background:rgba(125,211,252,.03);
+  }
+  .tick{position:absolute;width:14px;height:14px;border:2px solid var(--cyan);opacity:.6;}
+  .tick.tl{top:-2px;left:-2px;border-right:none;border-bottom:none;}
+  .tick.tr{top:-2px;right:-2px;border-left:none;border-bottom:none;}
+  .tick.bl{bottom:-2px;left:-2px;border-right:none;border-top:none;}
+  .tick.br{bottom:-2px;right:-2px;border-left:none;border-top:none;}
+
+  .eyebrow{
+    font-family:'Courier New',monospace;
+    font-size:12px;letter-spacing:.28em;color:var(--cyan);
+    text-transform:uppercase;margin-bottom:10px;
+  }
+  h1{margin:0 0 8px;font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.01em;color:var(--white);}
+  .subtitle{font-size:15px;color:#a9c6e8;line-height:1.6;max-width:640px;}
+  .meta-row{
+    display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;
+    font-family:'Courier New',monospace;font-size:12px;color:var(--cyan-dim);
+  }
+  .meta-row b{color:var(--cyan);font-weight:700;}
+
+  .grid{
+    max-width:1180px;margin:0 auto;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:26px;
+  }
+
+  .card{
+    position:relative;
+    background:linear-gradient(180deg, rgba(18,58,107,.55), rgba(10,30,61,.75));
+    border:1px solid rgba(125,211,252,.28);
+    border-radius:6px;overflow:hidden;cursor:pointer;
+    text-decoration:none;color:inherit;display:block;
+    transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{
+    transform:translateY(-4px);border-color:var(--cyan);
+    box-shadow:0 14px 34px rgba(0,0,0,.35), 0 0 0 1px rgba(125,211,252,.25) inset;
+  }
+  .card .tick{opacity:0;transition:opacity .18s ease;}
+  .card:hover .tick{opacity:.85;}
+
+  .illus{
+    width:100%;aspect-ratio:16/10;
+    background:
+      repeating-linear-gradient(0deg, rgba(125,211,252,.07) 0px, rgba(125,211,252,.07) 1px, transparent 1px, transparent 20px),
+      repeating-linear-gradient(90deg, rgba(125,211,252,.07) 0px, rgba(125,211,252,.07) 1px, transparent 1px, transparent 20px),
+      #071a33;
+    border-bottom:1px solid rgba(125,211,252,.25);
+    display:flex;align-items:center;justify-content:center;padding:10px;
+  }
+  .illus svg{width:100%;height:100%;overflow:visible;}
+
+  .card-body{padding:18px 20px 22px;}
+
+  .tag{
+    display:inline-block;font-family:'Courier New',monospace;font-size:11px;font-weight:700;
+    letter-spacing:.06em;padding:3px 9px;border-radius:20px;margin-bottom:10px;
+  }
+  .tag.physics{color:var(--physics);background:rgba(94,200,242,.12);border:1px solid rgba(94,200,242,.4);}
+  .tag.bio{color:var(--bio);background:rgba(126,224,168,.12);border:1px solid rgba(126,224,168,.4);}
+  .tag.chem{color:var(--chem);background:rgba(240,168,120,.14);border:1px solid rgba(240,168,120,.45);}
+  .tag.earth{color:var(--earth);background:rgba(245,194,87,.14);border:1px solid rgba(245,194,87,.45);}
+
+  .card h2{margin:0 0 8px;font-size:17px;font-weight:700;color:var(--white);line-height:1.35;}
+  .card p.desc{margin:0 0 14px;font-size:13px;line-height:1.6;color:#a9c6e8;min-height:40px;}
+  .authors{
+    font-family:'Courier New',monospace;font-size:11.5px;color:var(--cyan-dim);
+    border-top:1px dashed rgba(125,211,252,.25);padding-top:10px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+  }
+  .run-hint{font-weight:700;color:var(--cyan);opacity:0;transform:translateX(-4px);
+    transition:opacity .18s ease, transform .18s ease;white-space:nowrap;}
+  .card:hover .run-hint{opacity:1;transform:translateX(0);}
+
+  footer{
+    max-width:1180px;margin:56px auto 0;text-align:center;
+    font-family:'Courier New',monospace;font-size:11px;color:var(--cyan-dim);letter-spacing:.05em;
+  }
+
+  @media(max-width:480px){
+    body{padding:28px 14px 60px;}
+    .titleblock{padding:20px 18px;}
+  }
+</style>
+</head>
+<body>
+
+  <div class="titleblock">
+    <span class="tick tl"></span><span class="tick tr"></span>
+    <span class="tick bl"></span><span class="tick br"></span>
+    <div class="eyebrow">SCIENCE SIMULATION PROJECT · SET NO. 10</div>
+    <h1>과학 시뮬레이션 프로젝트 갤러리</h1>
+    <p class="subtitle">2026년 1학기 10반 학생들이 직접 설계하고 제작한 7개의 인터랙티브 과학 시뮬레이션입니다. 아래 카드를 눌러 각 시뮬레이션을 실행해보세요. 실행 전 사용 방법 안내가 먼저 표시됩니다.</p>
+    <div class="meta-row">
+      <span><b>7</b> SIMULATIONS</span>
+      <span><b>4</b> SUBJECTS · 물리학 / 화학 / 생명과학 / 지구과학</span>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- 1. 판구조론 시뮬레이터 -->
+    <a class="card" href="10_길대로_김규하_문태준_서동균.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <!-- irregular tectonic plate polygons -->
+          <path d="M20 60 L90 40 L110 90 L60 110 L15 95 Z" fill="rgba(245,194,87,.14)" stroke="#f5c257" stroke-width="1.5"/>
+          <path d="M110 90 L180 55 L210 100 L150 130 L100 120 Z" fill="rgba(94,200,242,.12)" stroke="#5ec8f2" stroke-width="1.5"/>
+          <path d="M150 130 L215 105 L270 130 L250 170 L170 165 Z" fill="rgba(126,224,168,.12)" stroke="#7ee0a8" stroke-width="1.5"/>
+          <path d="M60 110 L100 120 L90 165 L30 150 Z" fill="rgba(240,168,120,.14)" stroke="#f0a878" stroke-width="1.5"/>
+          <!-- movement arrows -->
+          <path d="M95 78 L120 68" stroke="#eaf4ff" stroke-width="1.5"/>
+          <path d="M113 64 L121 68 L114 74" stroke="#eaf4ff" stroke-width="1.5" fill="none"/>
+          <path d="M195 100 L225 112" stroke="#eaf4ff" stroke-width="1.5"/>
+          <path d="M217 108 L226 112 L219 118" stroke="#eaf4ff" stroke-width="1.5" fill="none"/>
+          <path d="M75 135 L68 155" stroke="#eaf4ff" stroke-width="1.5"/>
+          <path d="M62 148 L67 156 L74 149" stroke="#eaf4ff" stroke-width="1.5" fill="none"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag earth">지구과학 · 판구조론</span>
+        <h2>15대 주요 판 통합 판구조론 시뮬레이터</h2>
+        <p class="desc">판게아부터 미래 초대륙까지, 15개 지각판의 이동 과정을 관찰.</p>
+        <div class="authors">
+          <span>길대로 · 김규하 · 문태준 · 서동균</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 2. 유전자 LAB -->
+    <a class="card" href="10_박재영.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <!-- DNA double helix -->
+          <path d="M70 20 C110 55, 40 90, 70 125 C100 160, 40 175, 70 190" stroke="#7ee0a8" stroke-width="2" fill="none"/>
+          <path d="M70 20 C30 55, 100 90, 70 125 C40 160, 100 175, 70 190" stroke="#5ec8f2" stroke-width="2" fill="none"/>
+          <line x1="52" y1="38" x2="88" y2="38" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <line x1="46" y1="62" x2="94" y2="62" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <line x1="52" y1="90" x2="88" y2="90" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <line x1="46" y1="115" x2="94" y2="115" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <line x1="52" y1="140" x2="88" y2="140" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <line x1="46" y1="163" x2="94" y2="163" stroke="#eaf4ff" stroke-width="1.5" opacity=".7"/>
+          <!-- before/after organism comparison -->
+          <circle cx="200" cy="70" r="26" fill="none" stroke="#5ec8f2" stroke-width="2"/>
+          <circle cx="192" cy="63" r="3" fill="#5ec8f2"/>
+          <circle cx="208" cy="63" r="3" fill="#5ec8f2"/>
+          <path d="M190 80 Q200 86 210 80" stroke="#5ec8f2" stroke-width="1.5" fill="none"/>
+          <path d="M232 70 L252 70" stroke="#eaf4ff" stroke-width="1.5"/>
+          <path d="M244 63 L253 70 L244 77" stroke="#eaf4ff" stroke-width="1.5" fill="none"/>
+          <path d="M270 55 L262 70 L275 82 L282 65 Z" fill="none" stroke="#7ee0a8" stroke-width="2"/>
+          <circle cx="266" cy="62" r="3" fill="#7ee0a8"/>
+          <circle cx="277" cy="68" r="3" fill="#7ee0a8"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag bio">생명과학 · 유전과 형질</span>
+        <h2>유전자 LAB · 표현형 변화 시뮬레이션</h2>
+        <p class="desc">코돈 조합과 돌연변이에 따라 달라지는 생물의 표현형을 직접 실험.</p>
+        <div class="authors">
+          <span>박재영</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 3. 고체연료 로켓 시뮬레이션 -->
+    <a class="card" href="10_안연록_박동건_조윤호_한재오.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <line x1="20" y1="170" x2="280" y2="170" stroke="#7dd3fc" stroke-width="1.5" opacity=".4"/>
+          <!-- rocket body -->
+          <path d="M150 25 L165 60 L165 130 L135 130 L135 60 Z" stroke="#5ec8f2" stroke-width="2"/>
+          <path d="M135 60 L118 90 L135 90 Z" stroke="#5ec8f2" stroke-width="1.5"/>
+          <path d="M165 60 L182 90 L165 90 Z" stroke="#5ec8f2" stroke-width="1.5"/>
+          <circle cx="150" cy="48" r="6" stroke="#eaf4ff" stroke-width="1.5"/>
+          <!-- exhaust flame -->
+          <path d="M137 130 L150 168 L163 130 Z" fill="rgba(245,182,97,.35)" stroke="#f5b661" stroke-width="2"/>
+          <path d="M144 130 L150 155 L156 130 Z" fill="rgba(245,182,97,.6)" stroke="#f5b661" stroke-width="1"/>
+          <!-- trajectory dashed arc -->
+          <path d="M150 25 Q40 15 30 100" stroke="#eaf4ff" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity=".5"/>
+          <!-- small stars -->
+          <circle cx="230" cy="40" r="1.4" fill="#eaf4ff"/>
+          <circle cx="250" cy="70" r="1.4" fill="#eaf4ff"/>
+          <circle cx="215" cy="80" r="1.4" fill="#eaf4ff"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag physics">물리학 · 추진력 &amp; 등가속도</span>
+        <h2>고체연료 로켓 시뮬레이션</h2>
+        <p class="desc">연료·추력·질량 조건에 따라 달라지는 로켓의 발사 과정을 재현.</p>
+        <div class="authors">
+          <span>안연록 · 박동건 · 조윤호 · 한재오</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 4. 3D 무선 충전 시뮬레이션 -->
+    <a class="card" href="10_오승효.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <!-- charging pad -->
+          <circle cx="150" cy="120" r="42" stroke="#5ec8f2" stroke-width="2"/>
+          <path d="M120 120 Q135 105 150 120 Q165 135 180 120" stroke="#5ec8f2" stroke-width="2" fill="none"/>
+          <!-- induction field rings -->
+          <circle cx="150" cy="120" r="55" stroke="#5ec8f2" stroke-width="1" stroke-dasharray="3 5" opacity=".5"/>
+          <circle cx="150" cy="120" r="68" stroke="#5ec8f2" stroke-width="1" stroke-dasharray="3 5" opacity=".3"/>
+          <!-- phone above -->
+          <rect x="128" y="30" width="44" height="72" rx="8" stroke="#eaf4ff" stroke-width="2"/>
+          <circle cx="150" cy="66" r="12" stroke="#f5b661" stroke-width="1.5" stroke-dasharray="2 3"/>
+          <!-- lightning bolt -->
+          <path d="M152 55 L143 68 L150 68 L146 82 L159 64 L151 64 Z" fill="#facc15"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag physics">물리학 · 전자기 유도</span>
+        <h2>3D 무선 충전 시뮬레이션</h2>
+        <p class="desc">패드와의 거리·각도 정렬에 따른 무선 충전 효율 변화를 체험.</p>
+        <div class="authors">
+          <span>오승효 · 정태인 · 이민호 · 이연우</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 5. 원소 합성로 -->
+    <a class="card" href="10_이현준_양하준_최영훈_류한진_1.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <!-- element tile A -->
+          <rect x="55" y="60" width="50" height="50" rx="4" stroke="#5ec8f2" stroke-width="2"/>
+          <text x="80" y="90" text-anchor="middle" font-family="Courier New,monospace" font-size="20" fill="#5ec8f2" font-weight="700">H</text>
+          <!-- element tile B -->
+          <rect x="195" y="60" width="50" height="50" rx="4" stroke="#7ee0a8" stroke-width="2"/>
+          <text x="220" y="90" text-anchor="middle" font-family="Courier New,monospace" font-size="20" fill="#7ee0a8" font-weight="700">O</text>
+          <!-- collision arrows toward center -->
+          <path d="M108 85 L140 85" stroke="#eaf4ff" stroke-width="2"/>
+          <path d="M132 78 L141 85 L132 92" stroke="#eaf4ff" stroke-width="2" fill="none"/>
+          <path d="M192 85 L160 85" stroke="#eaf4ff" stroke-width="2"/>
+          <path d="M168 78 L159 85 L168 92" stroke="#eaf4ff" stroke-width="2" fill="none"/>
+          <!-- reaction burst -->
+          <circle cx="150" cy="85" r="10" fill="rgba(240,168,120,.3)" stroke="#f0a878" stroke-width="2"/>
+          <!-- result formula -->
+          <text x="150" y="145" text-anchor="middle" font-family="Courier New,monospace" font-size="16" fill="#f0a878" font-weight="700">H₂O</text>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag chem">화학 · 원소와 화합물</span>
+        <h2>원소 합성로 · Element Synthesizer</h2>
+        <p class="desc">두 원소를 충돌시켜 안정된 화합물이 만들어지는지 실험.</p>
+        <div class="authors">
+          <span>이현준 · 양하준 · 최영훈 · 류한진</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 6. 쥬라기 공룡 대포 게임 -->
+    <a class="card" href="10_이현준_양하준_최영훈_류한진_2.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <line x1="15" y1="165" x2="285" y2="165" stroke="#7dd3fc" stroke-width="1.5" opacity=".4"/>
+          <!-- cannon base right -->
+          <rect x="235" y="140" width="30" height="20" rx="2" stroke="#f0a878" stroke-width="2"/>
+          <line x1="235" y1="145" x2="195" y2="118" stroke="#f0a878" stroke-width="6" stroke-linecap="round"/>
+          <!-- flying pterosaur left -->
+          <path d="M45 55 L60 45 L75 55 L60 50 Z" fill="none" stroke="#eaf4ff" stroke-width="2"/>
+          <path d="M40 50 Q55 35 60 50" stroke="#eaf4ff" stroke-width="1.5" fill="none"/>
+          <!-- trajectory arcs -->
+          <path d="M195 118 Q120 30 60 52" stroke="#7ee0a8" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity=".7"/>
+          <path d="M60 55 Q130 90 190 115" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 4" fill="none" opacity=".5"/>
+          <!-- impact star -->
+          <path d="M115 62 l4 -10 l4 10 l10 -4 l-10 4 l4 10 l-4 -10 l-10 4 z" fill="#facc15"/>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag physics">물리학 · 포물선 운동 &amp; 공기 저항</span>
+        <h2>쥬라기 공룡 대포 게임</h2>
+        <p class="desc">무게·파워·각도를 조절해 날아오는 익룡을 정밀 저격.</p>
+        <div class="authors">
+          <span>이현준 · 양하준 · 최영훈 · 류한진</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+    <!-- 7. 제1·2 우주속도 시뮬레이션 -->
+    <a class="card" href="10_최준혁_강민호_임준혁_이건우.html">
+      <span class="tick tl"></span><span class="tick tr"></span>
+      <span class="tick bl"></span><span class="tick br"></span>
+      <div class="illus">
+        <svg viewBox="0 0 300 190" fill="none">
+          <!-- earth -->
+          <circle cx="150" cy="95" r="34" fill="rgba(94,200,242,.18)" stroke="#5ec8f2" stroke-width="2"/>
+          <!-- stable orbit -->
+          <ellipse cx="150" cy="95" rx="80" ry="34" stroke="#7ee0a8" stroke-width="1.5" stroke-dasharray="4 5" fill="none"/>
+          <!-- escape trajectory -->
+          <path d="M150 61 Q230 40 275 15" stroke="#ef4444" stroke-width="1.5" fill="none"/>
+          <path d="M264 20 L276 15 L272 27" stroke="#ef4444" stroke-width="1.5" fill="none"/>
+          <!-- crash trajectory -->
+          <path d="M150 61 Q160 80 152 95" stroke="#facc15" stroke-width="1.5" fill="none"/>
+          <!-- satellite dot on stable orbit -->
+          <circle cx="230" cy="95" r="5" fill="#7ee0a8"/>
+          <text x="230" y="118" text-anchor="middle" font-family="Courier New,monospace" font-size="9" fill="#7ee0a8">7.9km/s</text>
+          <text x="255" y="35" text-anchor="middle" font-family="Courier New,monospace" font-size="9" fill="#ef4444">11.2km/s</text>
+        </svg>
+      </div>
+      <div class="card-body">
+        <span class="tag physics">물리학 · 만유인력 &amp; 궤도운동</span>
+        <h2>제 1·2 우주속도 시뮬레이션</h2>
+        <p class="desc">발사 속도에 따라 원궤도·탈출·추락으로 갈리는 우주선의 운명.</p>
+        <div class="authors">
+          <span>최준혁 · 강민호 · 임준혁 · 이건우</span>
+          <span class="run-hint">실행 →</span>
+        </div>
+      </div>
+    </a>
+
+  </div>
+
+  <footer>과학 시뮬레이션 프로젝트 · 10반 · 총 7개 팀</footer>
+
+</body>
+</html>

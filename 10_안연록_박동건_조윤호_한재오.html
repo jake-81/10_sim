@@ -1,0 +1,493 @@
+<!DOCTYPE html> 
+<html lang="ko"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>고체연료 로켓 시뮬레이션 v9 (Death Star Easter Egg)</title> 
+    <style> 
+        body { 
+            margin: 0; 
+            background-color: #1a1a24; 
+            color: #fff; 
+            font-family: 'Malgun Gothic', sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 15px; 
+        } 
+        #controls { 
+            margin-bottom: 15px; 
+            padding: 15px; 
+            background: #252530; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4); 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 12px; 
+            max-width: 850px; 
+            width: 100%; 
+        } 
+        .control-group { 
+            display: flex; 
+            flex-direction: column; 
+        } 
+        label { 
+            font-size: 11px; 
+            font-weight: bold; 
+            margin-bottom: 4px; 
+            color: #aaa; 
+        } 
+        input, select { 
+            padding: 6px; 
+            font-size: 14px; 
+            background-color: #333344; 
+            border: 1px solid #444; 
+            color: white; 
+            border-radius: 4px; 
+        } 
+        button { 
+            grid-column: span 3; 
+            padding: 12px; 
+            background-color: #3867d6; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.2s; 
+        } 
+        button:hover { 
+            background-color: #4b7bec; 
+        } 
+        canvas { 
+            border: 2px solid #333; 
+            border-radius: 8px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6); 
+        } 
+    </style> 
+</head> 
+<body>
+<div id="__introOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(8,12,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:26px 26px 24px;box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:85vh;overflow-y:auto;box-sizing:border-box;">
+    <div style="display:inline-block;font-size:12px;font-weight:800;color:#2563eb;letter-spacing:.04em;background:#2563eb1a;padding:3px 10px;border-radius:20px;margin-bottom:10px;">물리학</div>
+    <h2 style="margin:0 0 14px;font-size:21px;color:#0f172a;line-height:1.35;">고체연료 로켓 시뮬레이션</h2>
+    <div style="font-size:14px;line-height:1.85;color:#334155;">
+      <ul style="margin:0;padding-left:20px;">
+      <li>추력과 연료 소모에 따른 <b>로켓의 등가속도·추진 원리</b>를 다루는 시뮬레이션입니다.</li>
+      <li><b>로켓 모델</b>(Falcon 9, Saturn V, Soyuz, N1, V2)을 선택할 수 있습니다.</li>
+      <li><b>중력, 공기 밀도, 연료 질량, 건조 질량, 추력, 효율(비추력)</b> 값을 직접 입력해보세요.</li>
+      <li><b>"발사"</b> 버튼을 누르면 설정한 조건으로 로켓이 발사되는 과정이 시뮬레이션됩니다.</li>
+      <li>조건을 바꿔가며 로켓이 도달하는 고도와 속도가 어떻게 달라지는지 탐구해보세요.</li>
+    </ul>
+    </div>
+    <button id="__introStartBtn" style="margin-top:22px;width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">시작하기</button>
+  </div>
+</div>
+<a href="index.html" style="position:fixed;top:14px;left:14px;z-index:99998;background:rgba(15,23,42,.85);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-family:'Malgun Gothic',sans-serif;font-size:13px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.25);">← 목록으로</a>
+<button id="__helpBtn" title="사용 방법 다시 보기" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#fff;border:none;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);">?</button>
+<script>
+(function(){
+  var ov = document.getElementById('__introOverlay');
+  var startBtn = document.getElementById('__introStartBtn');
+  var helpBtn = document.getElementById('__helpBtn');
+  if(startBtn) startBtn.onclick = function(){ ov.style.display = 'none'; };
+  if(helpBtn) helpBtn.onclick = function(){ ov.style.display = 'flex'; };
+})();
+</script>
+ 
+ 
+    <div id="controls"> 
+        <div class="control-group"> 
+            <label> 로켓 모델 선택</label> 
+            <select id="rocketModel"> 
+                <option value="falcon9">Falcon 9 (스페이스X)</option> 
+                <option value="saturnv">Saturn V (아폴로 계획)</option> 
+                <option value="soyuz">Soyuz (소비에트/러시아)</option> 
+                <option value="n1">N1 (소련 달 로켓)</option> 
+                <option value="v2">V2 (인류 최초의 탄도미사일)</option> 
+            </select> 
+        </div> 
+        <div class="control-group"> 
+            <label>중력 가속도 (m/s²)</label> 
+            <input type="number" id="gravity" value="9.8" step="0.1"> 
+        </div> 
+        <div class="control-group"> 
+            <label>해수면 기압/공기밀도</label> 
+            <input type="number" id="airDensity" value="1.2" step="0.1"> 
+        </div> 
+        <div class="control-group"> 
+            <label>초기 연료량 (kg)</label> 
+            <input type="number" id="fuelMass" value="500.0" step="50"> 
+        </div> 
+        <div class="control-group"> 
+            <label>로켓 본체 무게 (kg)</label> 
+            <input type="number" id="dryMass" value="50.0" step="5"> 
+        </div> 
+        <div class="control-group"> 
+            <label>엔진 추력 (N)</label> 
+            <input type="number" id="thrust" value="15000.0" step="500"> 
+        </div> 
+        <div class="control-group" style="grid-column: span 3;"> 
+            <label>엔진 효율 (높을수록 연료 오래씀)</label> 
+            <input type="number" id="efficiency" value="450" step="10" min="50"> 
+        </div> 
+        <button id="launchBtn"> 로켓 발사 / 리셋</button> 
+    </div> 
+ 
+    <canvas id="simCanvas" width="800" height="550"></canvas> 
+ 
+    <script> 
+        const canvas = document.getElementById('simCanvas'); 
+        const ctx = canvas.getContext('2d'); 
+        const launchBtn = document.getElementById('launchBtn'); 
+ 
+        let GRAVITY, BASE_AIR_DENSITY, CURRENT_AIR_DENSITY, FUEL_MASS, 
+DRY_MASS, THRUST, EFFICIENCY, ROCKET_MODEL; 
+        let rocketY, velocity, timeElapsed, maxAltitude, isLaunched, currentAltitude, isFalling; 
+         
+        // 데스스타 연출용 가상 X 좌표 필드 구동 변수 
+        let deathStarX; 
+ 
+        const fixedClouds = [ 
+            { worldY: 1000, x: 120, size: 35 }, 
+            { worldY: 1300, x: 520, size: 50 }, 
+            { worldY: 1600, x: 280, size: 40 }, 
+            { worldY: 2200, x: 680, size: 45 }, 
+            { worldY: 3200, x: 180, size: 55 } 
+        ]; 
+ 
+        function resetSimulation() { 
+            GRAVITY = parseFloat(document.getElementById('gravity').value); 
+            BASE_AIR_DENSITY = parseFloat(document.getElementById('airDensity').value); 
+            CURRENT_AIR_DENSITY = BASE_AIR_DENSITY; 
+            FUEL_MASS = parseFloat(document.getElementById('fuelMass').value); 
+            DRY_MASS = parseFloat(document.getElementById('dryMass').value); 
+            THRUST = parseFloat(document.getElementById('thrust').value); 
+            EFFICIENCY = parseFloat(document.getElementById('efficiency').value); 
+            ROCKET_MODEL = document.getElementById('rocketModel').value; 
+             
+            rocketY = 450.0;  
+            velocity = 0.0; 
+            timeElapsed = 0.0; 
+            maxAltitude = 0.0; 
+            currentAltitude = 0.0; 
+            isLaunched = false; 
+            isFalling = false; 
+             
+            // 데스스타 시작 위치 초기화 (화면 오른쪽 바깥 우주 대기선) 
+            deathStarX = canvas.width + 200; 
+        } 
+ 
+        launchBtn.addEventListener('click', () => { 
+            resetSimulation(); 
+            isLaunched = true; 
+        }); 
+ 
+        resetSimulation(); 
+ 
+        const dt = 1 / 60;  
+        function loop() { 
+            if (isLaunched) { 
+                timeElapsed += dt; 
+                let totalMass = DRY_MASS + FUEL_MASS; 
+                let currentThrust = 0; 
+ 
+                currentAltitude += velocity * dt; 
+                 
+                if (currentAltitude < 0) { 
+                    currentAltitude = 0; 
+                    velocity = 0; 
+                    isFalling = false; 
+                    isLaunched = false; 
+                } 
+ 
+                if (velocity < 0 && currentAltitude > 0) { 
+                    isFalling = true; 
+                } 
+ 
+                if (currentAltitude >= 100000) { 
+                    CURRENT_AIR_DENSITY = 0; 
+                } else { 
+                    CURRENT_AIR_DENSITY = BASE_AIR_DENSITY * Math.exp(-currentAltitude 
+/ 8500); 
+                } 
+ 
+                if (FUEL_MASS > 0) { 
+                    currentThrust = THRUST; 
+                    let burnRate = THRUST / (EFFICIENCY * 9.8); 
+                    FUEL_MASS -= burnRate * dt; 
+                    if (FUEL_MASS < 0) FUEL_MASS = 0; 
+                } else { 
+                    currentThrust = 0; 
+                } 
+ 
+                let dragCoeff = 0.15; 
+                let drag = 0.5 * CURRENT_AIR_DENSITY * (velocity * velocity) * dragCoeff; 
+                if (velocity > 0) drag = -drag; 
+                else if (velocity < 0) drag = drag; 
+ 
+                let gravityForce = -totalMass * GRAVITY; 
+                let netForce = currentThrust + gravityForce + drag; 
+                let acceleration = netForce / totalMass; 
+ 
+                velocity += acceleration * dt; 
+ 
+                if (currentAltitude < 150) { 
+                    rocketY = 450 - currentAltitude; 
+                } else { 
+                    rocketY = 300;  
+                } 
+ 
+                if (currentAltitude > maxAltitude) maxAltitude = currentAltitude; 
+ 
+                // [수정] 10,000km 돌파 시 데스스타가 배경처럼 우측에서 좌측으로 스크롤 이동 연산
+                if (currentAltitude >= 10000000 && deathStarX > -250) { 
+                    // 비행 속도와 싱크를 맞춰 자연스럽게 지나가도록 프레임당 이동 처리 
+                    deathStarX -= 0.65;  
+                } 
+            } 
+ 
+            // --- 렌더링 영역 --- 
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+ 
+            // 1. 우주 그라데이션 
+            let skyAlpha = Math.max(0, 1 - (currentAltitude / 60000));  
+            let r = Math.floor(10 * skyAlpha); 
+            let g = Math.floor(80 * skyAlpha); 
+            let b = Math.floor(180 * skyAlpha); 
+            ctx.fillStyle = `rgb(${r}, ${g}, ${b})`; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height); 
+ 
+            // 성간 우주 별빛 연출 
+            if (currentAltitude > 30000) { 
+                let starAlpha = Math.min(1, (currentAltitude - 30000) / 20000); 
+                ctx.fillStyle = `rgba(255, 255, 255, ${starAlpha})`; 
+                for(let i=0; i<50; i++) { 
+                    ctx.fillRect((i * 67) % canvas.width, (i * 31) % (canvas.height - 50), 1.5, 1.5); 
+                } 
+            } 
+ 
+            // [EASTER EGG MOD] 데스스타 거대 배경 패럴랙스 스크롤 렌더링 파트 
+            if (currentAltitude >= 10000000) { 
+                ctx.save(); 
+                let dsY = 160;       // 데스스타 중심 고도 위치 
+                let dsRadius = 90;   // 데스스타 크기 반지름 
+                 
+                // 그림자 및 구체 명암용 그라데이션 
+                let dsGrad = ctx.createRadialGradient(deathStarX - 20, dsY - 20, 10, deathStarX, 
+dsY, dsRadius); 
+                dsGrad.addColorStop(0, "#7f8c8d"); 
+                dsGrad.addColorStop(0.7, "#4b5263"); 
+                dsGrad.addColorStop(1, "#1e222b"); 
+                 
+                // 1. 메인 본체 구체형 렌더링 
+                ctx.fillStyle = dsGrad; 
+                ctx.beginPath(); 
+                ctx.arc(deathStarX, dsY, dsRadius, 0, Math.PI * 2); 
+                ctx.fill(); 
+ 
+                // 2. 적도 패널 적도선 트렌치 (Equatorial Trench) 기계선 
+                ctx.strokeStyle = "#11111d"; 
+                ctx.lineWidth = 2; 
+                ctx.beginPath(); 
+                ctx.moveTo(deathStarX - dsRadius, dsY); 
+                ctx.lineTo(deathStarX + dsRadius, dsY); 
+                ctx.stroke(); 
+ 
+                // 3. 북반구 슈퍼레이저 포격구 (Superlaser Focus Lens) 오목 렌더링 
+                let lensX = deathStarX - 25; 
+                let lensY = dsY - 35; 
+                let lensRadius = 22; 
+                 
+                ctx.fillStyle = "#2c3e50"; 
+                ctx.beginPath(); 
+                ctx.arc(lensX, lensY, lensRadius, 0, Math.PI * 2); 
+                ctx.fill(); 
+                 
+                // 포격구 내부 쉐이딩 디테일 
+                ctx.strokeStyle = "#1a252f"; ctx.lineWidth = 1.5; 
+                ctx.beginPath(); ctx.arc(lensX, lensY, lensRadius * 0.5, 0, Math.PI * 2); ctx.stroke(); 
+                ctx.fillStyle = "#111116"; 
+                ctx.beginPath(); ctx.arc(lensX, lensY, 3, 0, Math.PI * 2); ctx.fill(); 
+ 
+                // 4. 표면 상 기계 도시 그리딩 및 음영 디테일 와이어 텍스처 
+                ctx.strokeStyle = "rgba(0,0,0,0.15)"; ctx.lineWidth = 1; 
+                ctx.beginPath(); ctx.arc(deathStarX, dsY, dsRadius * 0.7, 0, Math.PI*2); 
+ctx.stroke(); 
+                ctx.beginPath(); ctx.moveTo(deathStarX, dsY - dsRadius); ctx.lineTo(deathStarX, 
+dsY + dsRadius); ctx.stroke(); 
+ 
+                // 은하제국 경보 매트릭스 텍스트 
+                ctx.fillStyle = "#ff3f34"; 
+                ctx.font = "bold 13px 'Courier New', sans-serif"; 
+                ctx.fillText(" ALERT: DEATH STAR SPOTTED IN THE ORBITAL OPERATIONAL ZONE", canvas.width / 2 - 240, 50); 
+                ctx.restore(); 
+            } 
+ 
+            // 2. 고정 고도 구름 
+            fixedClouds.forEach(c => { 
+                let viewY = (currentAltitude < 150) ? (450 - c.worldY) : (300 + (currentAltitude - 
+c.worldY) * 0.5); 
+                if (viewY > -100 && viewY < canvas.height + 100) { 
+                    let cloudAlpha = Math.max(0, 0.8 - (currentAltitude / 25000));  
+                    ctx.fillStyle = `rgba(255, 255, 255, ${cloudAlpha})`; 
+                    ctx.beginPath(); ctx.arc(c.x, viewY, c.size, 0, Math.PI * 2); ctx.fill(); 
+                } 
+            }); 
+ 
+            // 3. 지면 
+            let groundViewY = 450 + currentAltitude * 0.5; 
+            if (groundViewY < canvas.height + 100) { 
+                let groundAlpha = Math.max(0, 1 - (currentAltitude / 10000)); 
+                ctx.fillStyle = `rgba(46, 204, 113, ${groundAlpha})`; 
+                ctx.fillRect(0, groundViewY, canvas.width, canvas.height - groundViewY + 100); 
+            } 
+ 
+            // 4. 역사적 로켓 렌더링 자산 
+            let rx = canvas.width / 2; 
+            let ry = rocketY; 
+             
+            ctx.save(); 
+            if (isFalling) { 
+                ctx.translate(rx, ry - 30); ctx.rotate(Math.PI); ctx.translate(-rx, -(ry - 30)); 
+            } 
+ 
+            function drawFlame(offsetX, offsetY, width, height) { 
+                if (isLaunched && FUEL_MASS > 0) { 
+                    let expand = (CURRENT_AIR_DENSITY === 0) ? 1.7 : 1.0; 
+                    ctx.fillStyle = "#ff3d00"; 
+                    ctx.beginPath(); 
+                    ctx.moveTo(rx + offsetX - (width*expand)/2, ry + offsetY); 
+                    ctx.lineTo(rx + offsetX, ry + offsetY + height); 
+                    ctx.lineTo(rx + offsetX + (width*expand)/2, ry + offsetY); 
+                    ctx.fill(); 
+                     
+                    ctx.fillStyle = "#ffea00"; 
+                    ctx.beginPath(); 
+                    ctx.moveTo(rx + offsetX - width/3, ry + offsetY); 
+                    ctx.lineTo(rx + offsetX, ry + offsetY + height*0.5); 
+                    ctx.lineTo(rx + offsetX + width/3, ry + offsetY); 
+                    ctx.fill(); 
+                } 
+            } 
+ 
+            if (ROCKET_MODEL === "falcon9") { 
+                ctx.fillStyle = "#f5f6fa"; ctx.fillRect(rx - 5, ry - 80, 10, 65);  
+                ctx.fillStyle = "#2f3640"; ctx.fillRect(rx - 5, ry - 15, 10, 15);  
+                ctx.fillStyle = "#718093"; ctx.fillRect(rx - 5, ry - 55, 10, 2);   
+                ctx.fillStyle = "#dcdde1"; 
+                ctx.beginPath(); ctx.moveTo(rx - 5, ry - 80);  
+                ctx.quadraticCurveTo(rx - 5, ry - 95, rx, ry - 96); 
+                ctx.quadraticCurveTo(rx + 5, ry - 95, rx + 5, ry - 80); ctx.fill(); 
+                ctx.strokeStyle = "#3f4451"; ctx.lineWidth = 1.5; 
+                ctx.beginPath(); ctx.moveTo(rx - 5, ry - 50); ctx.lineTo(rx - 9, ry - 48); ctx.stroke(); 
+                ctx.beginPath(); ctx.moveTo(rx + 5, ry - 50); ctx.lineTo(rx + 9, ry - 48); ctx.stroke(); 
+                ctx.strokeStyle = "#1e222b"; ctx.lineWidth = 2; 
+                ctx.beginPath(); ctx.moveTo(rx - 5, ry - 22); ctx.lineTo(rx - 10, ry - 8); ctx.lineTo(rx - 
+5, ry - 5); ctx.stroke(); 
+                ctx.beginPath(); ctx.moveTo(rx + 5, ry - 22); ctx.lineTo(rx + 10, ry - 8); ctx.lineTo(rx 
++ 5, ry - 5); ctx.stroke(); 
+                drawFlame(0, 0, 11, 32); 
+ 
+            } else if (ROCKET_MODEL === "saturnv") { 
+                ctx.fillStyle = "#ffffff"; ctx.fillRect(rx - 11, ry - 50, 22, 35);  
+                ctx.fillStyle = "#f5f6fa"; ctx.fillRect(rx - 9, ry - 82, 18, 32);   
+                ctx.fillStyle = "#111111";  
+                ctx.fillRect(rx - 11, ry - 45, 4, 12); ctx.fillRect(rx + 7, ry - 45, 4, 12); 
+                ctx.fillRect(rx - 11, ry - 25, 22, 6);  ctx.fillRect(rx - 9, ry - 78, 18, 5); 
+                ctx.fillStyle = "#dcdde1"; ctx.beginPath(); ctx.moveTo(rx - 6, ry - 82); ctx.lineTo(rx, 
+ry - 98); ctx.lineTo(rx + 6, ry - 82); ctx.fill(); 
+                ctx.strokeStyle = "#e84118"; ctx.lineWidth = 1;  
+                ctx.beginPath(); ctx.moveTo(rx, ry - 98); ctx.lineTo(rx, ry - 112); ctx.stroke(); 
+                ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#111111"; ctx.lineWidth = 1; 
+                ctx.beginPath(); ctx.moveTo(rx - 11, ry - 15); ctx.lineTo(rx - 18, ry - 2); ctx.lineTo(rx - 11, ry - 2); ctx.fill(); ctx.stroke(); 
+                ctx.beginPath(); ctx.moveTo(rx + 11, ry - 15); ctx.lineTo(rx + 18, ry - 2); ctx.lineTo(rx 
++ 11, ry - 2); ctx.fill(); ctx.stroke(); 
+                drawFlame(0, 0, 18, 45); 
+ 
+            } else if (ROCKET_MODEL === "soyuz") { 
+                ctx.fillStyle = "#5f27cd";  
+                ctx.fillRect(rx - 4, ry - 85, 8, 50);  
+                ctx.fillStyle = "#341f97";  
+                ctx.beginPath(); ctx.moveTo(rx - 4, ry - 40); ctx.quadraticCurveTo(rx - 12, ry - 20, rx - 13, ry); ctx.lineTo(rx - 4, ry); ctx.fill(); 
+                ctx.beginPath(); ctx.moveTo(rx + 4, ry - 40); ctx.quadraticCurveTo(rx + 12, ry - 20, 
+rx + 13, ry); ctx.lineTo(rx + 4, ry); ctx.fill(); 
+                ctx.fillStyle = "#ff9f43"; 
+                ctx.beginPath(); ctx.arc(rx - 6, ry - 38, 2.5, 0, Math.PI*2); ctx.arc(rx + 6, ry - 38, 2.5, 
+0, Math.PI*2); ctx.fill(); 
+                ctx.fillStyle = "#ffffff"; ctx.fillRect(rx - 3, ry - 85, 6, 8); 
+                ctx.strokeStyle = "#ffffff"; ctx.beginPath(); ctx.moveTo(rx, ry - 85); ctx.lineTo(rx, ry - 
+95); ctx.stroke(); 
+                drawFlame(-8, 0, 9, 28); drawFlame(8, 0, 9, 28); drawFlame(0, 0, 11, 35); 
+ 
+            } else if (ROCKET_MODEL === "n1") { 
+                let nG = ctx.createLinearGradient(rx - 18, ry, rx + 18, ry); 
+                nG.addColorStop(0, "#7f8c8d"); nG.addColorStop(0.5, "#d2dcf0"); 
+nG.addColorStop(1, "#7f8c8d"); 
+                ctx.fillStyle = nG; 
+                ctx.beginPath(); ctx.moveTo(rx - 3, ry - 90); ctx.lineTo(rx + 3, ry - 90); ctx.lineTo(rx 
++ 7, ry - 65); ctx.lineTo(rx - 7, ry - 65); ctx.fill();  
+                ctx.beginPath(); ctx.moveTo(rx - 7, ry - 63); ctx.lineTo(rx + 7, ry - 63); ctx.lineTo(rx 
++ 12, ry - 35); ctx.lineTo(rx - 12, ry - 35); ctx.fill();  
+                ctx.beginPath(); ctx.moveTo(rx - 12,  ry - 33); ctx.lineTo(rx + 12, ry - 33); 
+ctx.lineTo(rx + 19, ry); ctx.lineTo(rx - 19, ry); ctx.fill();  
+                ctx.strokeStyle = "#2c3e50"; ctx.lineWidth = 1; 
+                for(let ly = -60; ly <= -5; ly += 14) { 
+                    ctx.beginPath(); ctx.moveTo(rx - 15, ry + ly); ctx.lineTo(rx + 15, ry + ly); 
+ctx.stroke(); 
+                } 
+                drawFlame(0, 0, 30, 50); 
+ 
+            } else if (ROCKET_MODEL === "v2") { 
+                ctx.fillStyle = "#2f3640";  
+                ctx.beginPath(); 
+                ctx.moveTo(rx, ry - 55);  
+                ctx.quadraticCurveTo(rx - 8, ry - 40, rx - 8, ry - 15);  
+                ctx.lineTo(rx + 8, ry - 15); 
+                ctx.quadraticCurveTo(rx + 8, ry - 40, rx, ry - 55); 
+                ctx.fill(); 
+                ctx.fillStyle = "#3f4451"; ctx.fillRect(rx - 7, ry - 15, 14, 15); 
+                ctx.fillStyle = "#1e222b"; 
+                ctx.beginPath(); ctx.moveTo(rx - 7, ry - 18); ctx.lineTo(rx - 15, ry); ctx.lineTo(rx - 7, 
+ry); ctx.fill(); 
+                ctx.beginPath(); ctx.moveTo(rx + 7, ry - 18); ctx.lineTo(rx + 15, ry); ctx.lineTo(rx + 
+7, ry); ctx.fill(); 
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; 
+                ctx.beginPath(); ctx.moveTo(rx - 7, ry - 10); ctx.lineTo(rx + 7, ry - 10); ctx.stroke(); 
+                drawFlame(0, 0, 13, 28); 
+            } 
+            ctx.restore(); 
+ 
+            // 5. 계기판 대시보드 디스플레이 
+            ctx.fillStyle = "#ffffff"; 
+            ctx.font = "bold 14px Malgun Gothic"; 
+            ctx.fillText(` 비행 시간: ${timeElapsed.toFixed(2)} s`, 20, 40); 
+            ctx.fillText(` 남은 연료: ${FUEL_MASS.toFixed(1)} kg / 총 무게: ${(DRY_MASS + 
+FUEL_MASS).toFixed(1)} kg`, 20, 70); 
+             
+            let mach = (Math.abs(velocity) / 340).toFixed(2); 
+            let velDirection = velocity >= 0 ? "상승" : "낙하중"; 
+            ctx.fillText(` 비행속도: ${velocity.toFixed(2)} m/s (${velDirection} / Mach 
+${mach})`, 20, 100); 
+             
+            let altStr = currentAltitude >= 1000000 ? `${(currentAltitude/1000000).toFixed(2)}M 
+km` : (currentAltitude >= 1000 ? `${(currentAltitude/1000).toFixed(2)} km` : 
+`${currentAltitude.toFixed(1)} m`); 
+            let maxAltStr = maxAltitude >= 1000000 ? `${(maxAltitude/1000000).toFixed(2)}M 
+km` : (maxAltitude >= 1000 ? `${(maxAltitude/1000).toFixed(2)} km` : 
+`${maxAltitude.toFixed(1)} m`); 
+            ctx.fillText(` 현재고도: ${altStr}`, 20, 130); 
+            ctx.fillText(` 최고고도: ${maxAltStr}`, 20, 160); 
+             
+            let envStr = CURRENT_AIR_DENSITY === 0 ? "심우주 영역 (Deep Space Vacuum)" : `대기권내 (기압밀도: ${CURRENT_AIR_DENSITY.toFixed(3)} kg/m³)`; 
+            ctx.fillStyle = CURRENT_AIR_DENSITY === 0 ? "#00ffcc" : "#ffff00"; 
+            ctx.fillText(` 환경: ${envStr}`, 20, 190); 
+ 
+            requestAnimationFrame(loop); 
+        } 
+ 
+        loop(); 
+    </script> 
+</body> 
+</html>

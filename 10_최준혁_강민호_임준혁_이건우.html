@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>제 1·2 우주속도 시뮬레이션</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #050510;
+            color: #ffffff;
+            font-family: 'Malgun Gothic', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+        }
+        #controls {
+            position: absolute;
+            top: 15px;
+            background: rgba(20, 20, 35, 0.95);
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+            border: 1px solid #445;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        label {
+            font-size: 13px;
+            color: #ccc;
+        }
+        input[type="range"] {
+            width: 200px;
+            cursor: pointer;
+        }
+        button {
+            padding: 8px 15px;
+            background: #2563eb;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover { background: #1d4ed8; }
+        #resetBtn { background: #dc2626; }
+        #resetBtn:hover { background: #b91c1c; }
+        #info-panel {
+            position: absolute;
+            left: 20px;
+            top: 110px;
+            background: rgba(10, 10, 20, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #334;
+            font-size: 14px;
+            line-height: 1.6;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .highlight { font-weight: bold; color: #38bdf8; }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+<div id="__introOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(8,12,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:26px 26px 24px;box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:85vh;overflow-y:auto;box-sizing:border-box;">
+    <div style="display:inline-block;font-size:12px;font-weight:800;color:#2563eb;letter-spacing:.04em;background:#2563eb1a;padding:3px 10px;border-radius:20px;margin-bottom:10px;">물리학</div>
+    <h2 style="margin:0 0 14px;font-size:21px;color:#0f172a;line-height:1.35;">제 1·2 우주속도 시뮬레이션</h2>
+    <div style="font-size:14px;line-height:1.85;color:#334155;">
+      <ul style="margin:0;padding-left:20px;">
+      <li><b>만유인력 법칙</b>을 바탕으로 우주선의 발사 속도에 따른 궤적을 관찰하는 시뮬레이션입니다.</li>
+      <li>슬라이더로 <b>발사 초기 속도(1.0~16.0 km/s)</b>를 설정하세요.</li>
+      <li><b>"우주선 발사"</b> 버튼을 누르면 지구 주위를 도는 우주선의 궤적이 그려집니다.</li>
+      <li>속도가 <b>7.9 km/s(제1 우주속도)</b> 이상이면 안정적인 원궤도를, <b>11.2 km/s(제2 우주속도)</b> 이상이면 지구 중력권을 탈출하는 궤적을 볼 수 있습니다.</li>
+      <li>속도가 부족하면 우주선은 중력에 의해 지구로 추락합니다. <b>"초기화"</b> 버튼으로 다시 시작할 수 있습니다.</li>
+    </ul>
+    </div>
+    <button id="__introStartBtn" style="margin-top:22px;width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">시작하기</button>
+  </div>
+</div>
+<a href="index.html" style="position:fixed;top:14px;left:14px;z-index:99998;background:rgba(15,23,42,.85);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-family:'Malgun Gothic',sans-serif;font-size:13px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.25);">← 목록으로</a>
+<button id="__helpBtn" title="사용 방법 다시 보기" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#fff;border:none;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);">?</button>
+<script>
+(function(){
+  var ov = document.getElementById('__introOverlay');
+  var startBtn = document.getElementById('__introStartBtn');
+  var helpBtn = document.getElementById('__helpBtn');
+  if(startBtn) startBtn.onclick = function(){ ov.style.display = 'none'; };
+  if(helpBtn) helpBtn.onclick = function(){ ov.style.display = 'flex'; };
+})();
+</script>
+
+
+    <div id="controls">
+        <div class="control-group">
+            <label>발사 초기속도: <span id="speedVal" class="highlight">7.9</span> km/s</label>
+            <input type="range" id="speedSlider" min="1.0" max="16.0" step="0.1" value="7.9">
+        </div>
+        <button id="launchBtn">우주선 발사</button>
+        <button id="resetBtn">초기화</button>
+    </div>
+
+    <div id="info-panel">
+        <h3 style="margin-top:0; color:#facc15;">물리 법칙 기준</h3>
+        • 제1 우주속도: <span style="color:#4ade80;">7.9 km/s</span> (원궤도)<br>
+        • 제2 우주속도: <span style="color:#f87171;">11.2 km/s</span> (탈출속도)<br>
+        <hr style="border:0; border-top:1px solid #334; margin:10px 0;">
+        <h3 style="margin-top:0; color:#facc15;">실시간 계측 정보</h3>
+        • 현재 속도: <span id="currentSpeed" class="highlight">0.00</span> km/s<br>
+        • 고도 (지표면 기준): <span id="currentAlt" class="highlight">300</span> km<br>
+        • 시뮬레이터 상태: <span id="statusText" style="color:#e2e8f0;">발사 대기 중</span>
+    </div>
+
+    <canvas id="simCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // 물리 상수 세팅
+        const EARTH_RADIUS = 6371; // km
+        const GM = 398600;         // km^3/s^2
+        const KM_PER_PIXEL = 35;   // 축척 (1픽셀당 35km)
+
+        let earthX = canvas.width / 2;
+        let earthY = canvas.height / 2;
+
+        window.addEventListener('resize', () => {
+            earthX = canvas.width / 2;
+            earthY = canvas.height / 2;
+        });
+
+        let spaceship = {
+            x: 0, y: 0,
+            vx: 0, vy: 0,
+            launched: false,
+            crashed: false,
+            escaped: false,
+            path: []
+        };
+
+        const speedSlider = document.getElementById('speedSlider');
+        const speedVal = document.getElementById('speedVal');
+        const launchBtn = document.getElementById('launchBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const currentSpeedText = document.getElementById('currentSpeed');
+        const currentAltText = document.getElementById('currentAlt');
+        const statusText = document.getElementById('statusText');
+
+        // 슬라이더 조절 시 속도 텍스트가 즉시 변경되도록 수정
+        speedSlider.addEventListener('input', () => {
+            speedVal.innerText = speedSlider.value;
+        });
+
+        function resetSimulation() {
+            const startAltitude = 300; // km
+            spaceship.x = 0;
+            spaceship.y = -(EARTH_RADIUS + startAltitude);
+            spaceship.vx = 0;
+            spaceship.vy = 0;
+            spaceship.launched = false;
+            spaceship.crashed = false;
+            spaceship.escaped = false;
+            spaceship.path = [];
+            
+            statusText.innerText = "발사 대기 중";
+            statusText.style.color = "#e2e8f0";
+            currentSpeedText.innerText = "0.00";
+            currentAltText.innerText = startAltitude.toString();
+        }
+
+        launchBtn.addEventListener('click', () => {
+            if (spaceship.launched) return;
+            
+            const v0 = parseFloat(speedSlider.value);
+            spaceship.vx = v0; 
+            spaceship.vy = 0;
+            spaceship.launched = true;
+            
+            if(v0 >= 11.2) {
+                statusText.innerText = "지구 탈출 궤도 진입";
+                statusText.style.color = "#f87171";
+            } else if(v0 >= 7.9) {
+                statusText.innerText = "인공위성 궤도 안정 유지";
+                statusText.style.color = "#4ade80";
+            } else {
+                statusText.innerText = "속도 부족 (중력 추락 중)";
+                statusText.style.color = "#facc15";
+            }
+        });
+
+        resetBtn.addEventListener('click', resetSimulation);
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 궤적 그리기 오류 수정 (spaceship.path.x -> spaceship.path[0].x)
+            if (spaceship.path.length > 1) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+                ctx.lineWidth = 1.5;
+                ctx.moveTo(spaceship.path[0].x, spaceship.path[0].y);
+                for(let i = 1; i < spaceship.path.length; i++) {
+                    ctx.lineTo(spaceship.path[i].x, spaceship.path[i].y);
+                }
+                ctx.stroke();
+            }
+
+            // 2. 지구 그리기
+            const earthRadiusPx = EARTH_RADIUS / KM_PER_PIXEL;
+            ctx.beginPath();
+            let gradient = ctx.createRadialGradient(earthX, earthY, earthRadiusPx * 0.1, earthX, earthY, earthRadiusPx);
+            gradient.addColorStop(0, '#3b82f6');
+            gradient.addColorStop(0.8, '#1d4ed8');
+            gradient.addColorStop(1, '#0c1020');
+            ctx.fillStyle = gradient;
+            ctx.arc(earthX, earthY, earthRadiusPx, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 3. 물리 계산 및 좌표 갱신
+            if (spaceship.launched && !spaceship.crashed && !spaceship.escaped) {
+                const dt = 30; // 가속 시간 간격
+
+                const r = Math.sqrt(spaceship.x * spaceship.x + spaceship.y * spaceship.y);
+                const altitude = r - EARTH_RADIUS;
+                const speed = Math.sqrt(spaceship.vx * spaceship.vx + spaceship.vy * spaceship.vy);
+
+                currentSpeedText.innerText = speed.toFixed(2);
+                currentAltText.innerText = Math.round(altitude).toLocaleString();
+
+                if (r <= EARTH_RADIUS) {
+                    spaceship.crashed = true;
+                    statusText.innerText = "지구 표면에 추락했습니다.";
+                    statusText.style.color = "#dc2626";
+                } else if (r > EARTH_RADIUS * 15) {
+                    spaceship.escaped = true;
+                    statusText.innerText = "지구 중력권 탈출 완료!";
+                    statusText.style.color = "#38bdf8";
+                }
+
+                // 중력 법칙 공식 계산
+                const accel = GM / (r * r);
+                const ax = -accel * (spaceship.x / r);
+                const ay = -accel * (spaceship.y / r);
+
+                spaceship.vx += ax * dt;
+                spaceship.vy += ay * dt;
+                spaceship.x += spaceship.vx * dt;
+                spaceship.y += spaceship.vy * dt;
+
+                // 화면 픽셀 좌표 변환 후 저장
+                const screenX = earthX + (spaceship.x / KM_PER_PIXEL);
+                const screenY = earthY + (spaceship.y / KM_PER_PIXEL);
+                spaceship.path.push({ x: screenX, y: screenY });
+                if (spaceship.path.length > 3000) spaceship.path.shift();
+            }
+
+            // 4. 우주선 그리기
+            const currentScreenX = earthX + (spaceship.x / KM_PER_PIXEL);
+            const currentScreenY = earthY + (spaceship.y / KM_PER_PIXEL);
+
+            ctx.beginPath();
+            ctx.fillStyle = spaceship.crashed ? '#dc2626' : '#facc15';
+            ctx.arc(currentScreenX, currentScreenY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            requestAnimationFrame(animate);
+        }
+
+        resetSimulation();
+        animate();
+    </script>
+</body>
+</html>

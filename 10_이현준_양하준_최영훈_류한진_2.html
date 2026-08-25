@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>정교한 쥬라기 공룡 대포 게임</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background-color: #e8f5e9;
+            text-align: center;
+            margin: 20px;
+        }
+        h1 { color: #1b5e20; margin-bottom: 5px; }
+        #status { font-size: 20px; font-weight: bold; height: 30px; margin-bottom: 10px; }
+        #gameCanvas {
+            background-color: #f1f8e9;
+            border: 4px solid #3e2723;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .controls {
+            margin-top: 15px;
+            display: inline-block;
+            background-color: #c8e6c9;
+            padding: 15px 25px;
+            border-radius: 8px;
+            text-align: left;
+        }
+        .control-group { margin-bottom: 10px; }
+        .control-group label { display: inline-block; width: 150px; font-weight: bold; }
+        .control-group input { width: 200px; vertical-align: middle; }
+        .control-group span { display: inline-block; width: 80px; text-align: right; font-weight: bold; }
+        #fireBtn {
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #e64a19;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        #fireBtn:hover { background-color: #ff5722; }
+        .info-tip {
+            font-size: 13px;
+            color: #555;
+            margin-top: 5px;
+            font-style: italic;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div id="__introOverlay" style="position:fixed;inset:0;z-index:99999;background:rgba(8,12,20,.88);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;font-family:'Malgun Gothic',sans-serif;">
+  <div style="background:#fff;max-width:480px;width:100%;border-radius:14px;padding:26px 26px 24px;box-shadow:0 10px 40px rgba(0,0,0,.45);max-height:85vh;overflow-y:auto;box-sizing:border-box;">
+    <div style="display:inline-block;font-size:12px;font-weight:800;color:#2563eb;letter-spacing:.04em;background:#2563eb1a;padding:3px 10px;border-radius:20px;margin-bottom:10px;">물리학</div>
+    <h2 style="margin:0 0 14px;font-size:21px;color:#0f172a;line-height:1.35;">쥬라기 공룡 대포 게임</h2>
+    <div style="font-size:14px;line-height:1.85;color:#334155;">
+      <ul style="margin:0;padding-left:20px;">
+      <li><b>포물선 운동과 공기 저항</b>을 이용해 날아오는 익룡을 대포로 요격하는 게임입니다.</li>
+      <li><b>대포알 무게, 대포 파워, 발사 각도</b>를 슬라이더로 조절하세요.</li>
+      <li>무게가 무거울수록 같은 파워라도 <b>실제 발사 속도는 느려집니다</b> (실제 속도 = 파워 ÷ √(무게/15)).</li>
+      <li><b>"FIRE"</b> 버튼을 누르면 대포알이 발사되어 날아오는 익룡과의 충돌을 시도합니다.</li>
+      <li>무게·파워·각도의 관계를 고려해 정확히 명중시켜보세요.</li>
+    </ul>
+    </div>
+    <button id="__introStartBtn" style="margin-top:22px;width:100%;padding:13px;background:#0f172a;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer;">시작하기</button>
+  </div>
+</div>
+<a href="index.html" style="position:fixed;top:14px;left:14px;z-index:99998;background:rgba(15,23,42,.85);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;font-family:'Malgun Gothic',sans-serif;font-size:13px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.25);">← 목록으로</a>
+<button id="__helpBtn" title="사용 방법 다시 보기" style="position:fixed;bottom:18px;right:18px;z-index:99998;width:46px;height:46px;border-radius:50%;background:#0f172a;color:#fff;border:none;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.3);">?</button>
+<script>
+(function(){
+  var ov = document.getElementById('__introOverlay');
+  var startBtn = document.getElementById('__introStartBtn');
+  var helpBtn = document.getElementById('__helpBtn');
+  if(startBtn) startBtn.onclick = function(){ ov.style.display = 'none'; };
+  if(helpBtn) helpBtn.onclick = function(){ ov.style.display = 'flex'; };
+})();
+</script>
+
+
+    <h1>🦖 정교한 쥬라기 익룡 요격 게임 🦖</h1>
+    <div id="status">무게가 무거워지면 초기 발사 빠르기가 느려집니다!</div>
+    
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    
+    <br>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label for="mass">대포알 무게 (Weight):</label>
+            <input type="range" id="mass" min="1" max="50" value="15" step="0.5">
+            <span id="massVal">15.0 kg</span>
+        </div>
+        <div class="control-group">
+            <label for="speed">대포 파워 (Power):</label>
+            <input type="range" id="speed" min="30" max="150" value="85">
+            <span id="speedVal">85 m/s</span>
+        </div>
+        <div class="control-group">
+            <label for="angle">발사 각도 (Angle):</label>
+            <input type="range" id="angle" min="90" max="180" value="135">
+            <span id="angleVal">135 deg</span>
+        </div>
+        <div class="info-tip">💡 실제 속도 = 대포 파워 ÷ √(무게 / 15)</div>
+        <button id="fireBtn">FIRE 🔥</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusDiv = document.getElementById('status');
+        
+        // 정밀 물리 상수 설정
+        const g = 9.81;
+        const dt = 0.04;       // 시간 간격을 조금 더 쪼개어 정밀도 상승
+        const dragCoeff = 0.05; // 공기 저항 계수
+
+        const pteroStart = { x: 50, y: 100 }; 
+        const trexPos = { x: 730, y: 440 };   
+
+        let ptero = { x: pteroStart.x, y: pteroStart.y, vx: 0, vy: 0, mass: 15, emoji: '🦅', alive: true };
+        let ball = { x: trexPos.x, y: trexPos.y, vx: 0, vy: 0, mass: 15, active: false };
+        
+        let pteroTrail = [];
+        let ballTrail = [];
+        let isAnimating = false;
+        let hitTime = 0;
+
+        // UI 슬라이더 수치 변경 실시간 감지
+        document.getElementById('mass').addEventListener('input', (e) => { document.getElementById('massVal').innerText = parseFloat(e.target.value).toFixed(1) + ' kg'; });
+        document.getElementById('speed').addEventListener('input', (e) => { document.getElementById('speedVal').innerText = e.target.value + ' m/s'; });
+        document.getElementById('angle').addEventListener('input', (e) => { document.getElementById('angleVal').innerText = e.target.value + ' deg'; });
+
+        // 발사 핸들러
+        document.getElementById('fireBtn').addEventListener('click', () => {
+            if (isAnimating) return; 
+            
+            ptero = { x: pteroStart.x, y: pteroStart.y, emoji: '🦅', alive: true };
+            ball = { x: trexPos.x, y: trexPos.y, active: true };
+            pteroTrail = [];
+            ballTrail = [];
+            hitTime = 0;
+            statusDiv.innerText = '티라노가 대포를 발사했습니다!';
+            statusDiv.style.color = 'black';
+
+            // 익룡의 움직임 설정 (고정 무게)
+            const pteroSpeed = 38 + Math.random() * 8;
+            const pteroRad = -12 * Math.PI / 180; 
+            ptero.vx = pteroSpeed * Math.cos(pteroRad);
+            ptero.vy = pteroSpeed * Math.sin(pteroRad);
+            ptero.mass = 15;
+
+            // 플레이어 조절 값 읽기
+            const playerMass = parseFloat(document.getElementById('mass').value);
+            const playerPower = parseFloat(document.getElementById('speed').value);
+            const playerAngleDeg = parseFloat(document.getElementById('angle').value);
+            
+            // ⭐ 핵심 정교화 물리 수식 적용: 운동에너지 E = 0.5 * m * v^2
+            // 폭발 에너지(E)가 일정할 때, 실제 발사 초기 속도(v)는 무게(m)의 제곱근에 반비례합니다.
+            // 기준 무게를 15kg으로 잡고 계산합니다.
+            const actualInitialSpeed = playerPower / Math.sqrt(playerMass / 15.0);
+
+            // 각도 성분 분해 및 초기 속도 적용
+            const playerRad = playerAngleDeg * Math.PI / 180;
+            ball.vx = actualInitialSpeed * Math.cos(playerRad);
+            ball.vy = -actualInitialSpeed * Math.sin(playerRad); 
+            ball.mass = playerMass;
+
+            isAnimating = true;
+            gameLoop();
+        });
+
+        function gameLoop() {
+            if (!isAnimating) return;
+
+            updatePhysics();
+            drawGame();
+
+            let dist = Math.sqrt((ptero.x - ball.x)**2 + (ptero.y - ball.y)**2);
+            if (ptero.alive && ball.active && dist < 25) {
+                ptero.alive = false;
+                ptero.emoji = '💀';
+                ball.active = false;
+                hitTime = 35; 
+                statusDiv.innerText = `🎯 격추 성공!! 정밀한 저격이 통했습니다!`;
+                statusDiv.style.color = 'green';
+            }
+
+            let pteroDone = (ptero.y >= 460 || ptero.x > 800);
+            let ballDone = (!ball.active || ball.y >= 460 || ball.x < 0 || ball.x > 800);
+
+            if (pteroDone && ballDone && hitTime <= 0) {
+                isAnimating = false;
+                if (ptero.alive) {
+                    statusDiv.innerText = '❌ 빗나갔습니다! 무게와 파워 관계를 고려해 조절해 보세요!';
+                    statusDiv.style.color = 'red';
+                }
+                return;
+            }
+
+            if (hitTime > 0) hitTime--;
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updatePhysics() {
+            // 1. 익룡 물리 연산
+            if (ptero.y < 460) {
+                let v = Math.sqrt(ptero.vx**2 + ptero.vy**2);
+                let f_drag = dragCoeff * (v**2);
+                let ax = -(f_drag * (ptero.vx / v)) / ptero.mass;
+                let ay = g - (f_drag * (ptero.vy / v)) / ptero.mass; 
+                
+                ptero.vx += ax * dt;
+                ptero.vy += ay * dt;
+                ptero.x += ptero.vx * dt;
+                ptero.y += ptero.vy * dt;
+                pteroTrail.push({ x: ptero.x, y: ptero.y });
+            }
+
+            // 2. 플레이어 대포알 물리 연산
+            if (ball.active && ball.y < 460) {
+                let v = Math.sqrt(ball.vx**2 + ball.vy**2);
+                
+                // 공기 저항력 계산 (F = c * v^2)
+                let f_drag = dragCoeff * (v**2);
+                
+                // 가속도 계산 (a = F_total / m) -> 무게(m)가 분모에 들어가므로 가벼울수록 저항 가속도가 큼
+                let ax = -(f_drag * (ball.vx / v)) / ball.mass;
+                let ay = g - (f_drag * (ball.vy / v)) / ball.mass;
+                
+                ball.vx += ax * dt;
+                ball.vy += ay * dt;
+                ball.x += ball.vx * dt;
+                ball.y += ball.vy * dt;
+                ballTrail.push({ x: ball.x, y: ball.y });
+            }
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 갈색 원시림 바닥 그리기
+            ctx.fillStyle = '#3e2723';
+            ctx.fillRect(0, 460, canvas.width, 40);
+
+            // 익룡 궤적선
+            ctx.strokeStyle = 'rgba(255, 0, 0, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            pteroTrail.forEach((pt, i) => { if(i===0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+            ctx.stroke();
+
+            // 대포알 궤적선
+            ctx.strokeStyle = 'rgba(0, 0, 255, 0.25)';
+            ctx.beginPath();
+            ballTrail.forEach((pt, i) => { if(i===0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+            ctx.stroke();
+
+            // 익룡 렌더링
+            ctx.font = '30px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (ptero.y < 460) {
+                ctx.fillText(ptero.emoji, ptero.x, ptero.y);
+            }
+
+            // 티라노사우루스 렌더링
+            ctx.font = '45px serif';
+            ctx.fillText('Rex🦖', trexPos.x, trexPos.y);
+
+            // 대포알 렌더링 (무게에 따라 대포알의 크기(반지름)도 시각적으로 달라집니다!)
+            if (ball.active && ball.y < 460) {
+                ctx.fillStyle = '#212121';
+                ctx.beginPath();
+                // 무게가 1kg이면 반지름 4px, 50kg이면 반지름 14px 정도로 크기가 다이나믹하게 변함
+                let ballRadius = 4 + (ball.mass / 5);
+                ctx.arc(ball.x, ball.y, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 폭발 이펙트
+            if (hitTime > 0) {
+                ctx.font = '50px serif';
+                ctx.fillText('💥', ptero.x, ptero.y);
+            }
+        }
+
+        drawGame();
+    </script>
+</body>
+</html>
